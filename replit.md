@@ -1,0 +1,66 @@
+# SpinNRewards - Telegram Bot & Mini App
+
+## Project Overview
+A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily check-in streaks, task verification, and referral system offering unlimited earning potential through engaging gamification.
+
+## Core Features
+- **Daily Check-In**: 7-day streak system (50-1000 RC + bonus spin on day 7)
+- **Spin Wheel**: 2 daily spins with 8-hour intervals, probability-based rewards (0-1500 RC)
+- **Task System**: Telegram channel verification with bot-based auto-verification
+- **Referral System**: 500 RC + bonus spin per referral, monthly leaderboards
+- **Redemption**: UPI/Mobile (₹300/₹200), gift cards (₹200+), cryptocurrency (₹1200+)
+- **Anti-Fraud**: IP limits (3), device limits (2), automated detection
+
+## Technical Architecture
+
+### Hosting & Database
+- **Hosting**: Render.com for 24/7 uptime
+- **Database**: MongoDB for scalability and flexibility
+- **Framework**: Full-stack JavaScript with Express backend and React frontend
+
+### Coin Economy
+- **Base Value**: 100 RC = ₹1
+- **No Monthly Cap**: Unlimited earning potential
+- **Earning Sources**: Spin wheel (mid-priority), tasks (primary), referrals (bonus)
+
+### Redemption Structure
+- **Mobile/DTH**: ₹200 minimum, 8% margin, 12-hour processing
+- **Gift Cards**: ₹100 minimum, 10% margin, 24-48 hour processing
+- **Cryptocurrency**: ₹1200 minimum, 15% margin, 24-48 hour processing
+- **Bonus System**: 5% RC back on ₹500+, 8% RC back on ₹1000+
+
+### Anti-Fraud System
+- **Account Limits**: 3 per IP, 2 per device
+- **Referral Verification**: 3-day period, automatic checks
+- **Penalty System**: Warning + RC clawback first offense, permanent ban second offense
+
+## User Interface
+- **Navigation**: Home, Spin, Tasks, Friends, Redeem
+- **Removed**: "Possible Rewards" section (per user request)
+- **Mobile Optimized**: Works on all screen sizes
+- **Advanced Graphics**: Canvas-based spin wheel with animations
+
+## Development Guidelines
+- Legal compliance for India (skill-based, not gambling)
+- Bot-based verification for Telegram tasks
+- Manual processing via Google Forms for redemptions
+- MongoDB schema design for user data, spins, tasks, referrals
+
+## User Preferences
+- Advanced graphics for spin wheel interface
+- Basic sound effects
+- Mobile optimization essential
+- Clean interface without excessive sections
+- RC structure should be clearly visible in wheel interface
+
+## Recent Changes
+- Updated hosting plan to Render.com for 24/7 uptime
+- Changed database from PostgreSQL to MongoDB
+- Removed "Possible Rewards" section from interface
+- User feedback: Wheel interface needs better RC structure display
+
+## Next Steps
+1. Design improved wheel interface with clear RC rewards
+2. Set up MongoDB schema
+3. Implement Render.com deployment configuration
+4. Build comprehensive anti-fraud system

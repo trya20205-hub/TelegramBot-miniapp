@@ -1,0 +1,349 @@
+import { 
+  users, spins, tasks, userTasks, referrals, dailyCheckins, 
+  redemptions, fraudDetection, contests,
+  type User, type InsertUser, type Spin, type InsertSpin,
+  type Task, type InsertTask, type UserTask, type InsertUserTask,
+  type Referral, type InsertReferral, type DailyCheckin,
+  type Redemption, type InsertRedemption, type FraudDetection
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, and, gte, lte, count, sql } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations
+  getUser(id: string): Promise<User | undefined>;
+  getUserByTelegramId(telegramId: string): Promise<User | undefined>;
+  getUserByReferralCode(referralCode: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  updateUserCoins(userId: string, coins: number): Promise<void>;
+  
+  // Spin operations
+  getUserSpinsToday(userId: string): Promise<Spin[]>;
+  createSpin(spin: InsertSpin): Promise<Spin>;
+  getLastSpin(userId: string): Promise<Spin | undefined>;
+  
+  // Task operations
+  getTasks(): Promise<Task[]>;
+  getAllTasks(): Promise<Task[]>; // Admin: includes inactive tasks
+  createTask(task: InsertTask): Promise<Task>;
+  updateTask(taskId: string, task: Partial<InsertTask>): Promise<Task>;
+  deleteTask(taskId: string): Promise<void>;
+  getUserCompletedTasks(userId: string): Promise<UserTask[]>;
+  completeTask(userTask: InsertUserTask): Promise<UserTask>;
+  verifyTask(userTaskId: string): Promise<void>;
+  
+  // Referral operations
+  createReferral(referral: InsertReferral): Promise<Referral>;
+  getUserReferrals(userId: string): Promise<Referral[]>;
+  verifyReferral(referralId: string): Promise<void>;
+  
+  // Daily checkin operations
+  getTodayCheckin(userId: string): Promise<DailyCheckin | undefined>;
+  createDailyCheckin(userId: string, streak: number, reward: number): Promise<DailyCheckin>;
+  getUserStreak(userId: string): Promise<number>;
+  
+  // Redemption operations
+  createRedemption(redemption: InsertRedemption): Promise<Redemption>;
+  getUserRedemptions(userId: string): Promise<Redemption[]>;
+  
+  // Leaderboard operations
+  getLeaderboard(limit?: number): Promise<(User & { rank: number })[]>;
+  getUserRank(userId: string): Promise<number>;
+  
+  // Fraud detection
+  createFraudDetection(detection: Omit<FraudDetection, 'id' | 'createdAt'>): Promise<FraudDetection>;
+  getUsersByIp(ipAddress: string): Promise<User[]>;
+  getUsersByDevice(deviceId: string): Promise<User[]>;
+}
+
+export class DatabaseStorage implements IStorage {
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByTelegramId(telegramId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.telegramId, telegramId));
+    return user || undefined;
+  }
+
+  async getUserByReferralCode(referralCode: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.referralCode, referralCode));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(insertUser)
+      .returning();
+    return user;
+  }
+
+  async updateUserCoins(userId: string, coins: number): Promise<void> {
+    await db
+      .update(users)
+      .set({ 
+        coins,
+        updatedAt: sql`now()`
+      })
+      .where(eq(users.id, userId));
+  }
+
+  async getUserSpinsToday(userId: string): Promise<Spin[]> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    return await db
+      .select()
+      .from(spins)
+      .where(
+        and(
+          eq(spins.userId, userId),
+          gte(spins.spinDate, today),
+          lte(spins.spinDate, tomorrow)
+        )
+      )
+      .orderBy(desc(spins.spinDate));
+  }
+
+  async createSpin(spin: InsertSpin): Promise<Spin> {
+    const [newSpin] = await db
+      .insert(spins)
+      .values(spin)
+      .returning();
+    return newSpin;
+  }
+
+  async getLastSpin(userId: string): Promise<Spin | undefined> {
+    const [lastSpin] = await db
+      .select()
+      .from(spins)
+      .where(eq(spins.userId, userId))
+      .orderBy(desc(spins.spinDate))
+      .limit(1);
+    return lastSpin || undefined;
+  }
+
+  async getTasks(): Promise<Task[]> {
+    return await db
+      .select()
+      .from(tasks)
+      .where(eq(tasks.isActive, true))
+      .orderBy(tasks.createdAt);
+  }
+
+  async getAllTasks(): Promise<Task[]> {
+    return await db
+      .select()
+      .from(tasks)
+      .orderBy(tasks.createdAt);
+  }
+
+  async createTask(task: InsertTask): Promise<Task> {
+    const [newTask] = await db
+      .insert(tasks)
+      .values(task)
+      .returning();
+    return newTask;
+  }
+
+  async updateTask(taskId: string, task: Partial<InsertTask>): Promise<Task> {
+    const [updatedTask] = await db
+      .update(tasks)
+      .set(task)
+      .where(eq(tasks.id, taskId))
+      .returning();
+    return updatedTask;
+  }
+
+  async deleteTask(taskId: string): Promise<void> {
+    await db
+      .delete(tasks)
+      .where(eq(tasks.id, taskId));
+  }
+
+  async getUserCompletedTasks(userId: string): Promise<UserTask[]> {
+    return await db
+      .select()
+      .from(userTasks)
+      .where(eq(userTasks.userId, userId));
+  }
+
+  async completeTask(userTask: InsertUserTask): Promise<UserTask> {
+    const [completed] = await db
+      .insert(userTasks)
+      .values(userTask)
+      .returning();
+    return completed;
+  }
+
+  async verifyTask(userTaskId: string): Promise<void> {
+    await db
+      .update(userTasks)
+      .set({ 
+        verified: true,
+        verifiedAt: sql`now()`
+      })
+      .where(eq(userTasks.id, userTaskId));
+  }
+
+  async createReferral(referral: InsertReferral): Promise<Referral> {
+    const [newReferral] = await db
+      .insert(referrals)
+      .values(referral)
+      .returning();
+    return newReferral;
+  }
+
+  async getUserReferrals(userId: string): Promise<Referral[]> {
+    return await db
+      .select()
+      .from(referrals)
+      .where(eq(referrals.referrerId, userId))
+      .orderBy(desc(referrals.createdAt));
+  }
+
+  async verifyReferral(referralId: string): Promise<void> {
+    await db
+      .update(referrals)
+      .set({ 
+        status: 'verified',
+        verifiedAt: sql`now()`
+      })
+      .where(eq(referrals.id, referralId));
+  }
+
+  async getTodayCheckin(userId: string): Promise<DailyCheckin | undefined> {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    const [checkin] = await db
+      .select()
+      .from(dailyCheckins)
+      .where(
+        and(
+          eq(dailyCheckins.userId, userId),
+          gte(dailyCheckins.checkinDate, today),
+          lte(dailyCheckins.checkinDate, tomorrow)
+        )
+      );
+    return checkin || undefined;
+  }
+
+  async createDailyCheckin(userId: string, streak: number, reward: number): Promise<DailyCheckin> {
+    const [checkin] = await db
+      .insert(dailyCheckins)
+      .values({
+        userId,
+        streak,
+        reward
+      })
+      .returning();
+    return checkin;
+  }
+
+  async getUserStreak(userId: string): Promise<number> {
+    const [lastCheckin] = await db
+      .select()
+      .from(dailyCheckins)
+      .where(eq(dailyCheckins.userId, userId))
+      .orderBy(desc(dailyCheckins.checkinDate))
+      .limit(1);
+    
+    if (!lastCheckin) return 0;
+
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(0, 0, 0, 0);
+
+    if (lastCheckin.checkinDate >= yesterday) {
+      return lastCheckin.streak;
+    }
+    return 0;
+  }
+
+  async createRedemption(redemption: InsertRedemption): Promise<Redemption> {
+    const [newRedemption] = await db
+      .insert(redemptions)
+      .values(redemption)
+      .returning();
+    return newRedemption;
+  }
+
+  async getUserRedemptions(userId: string): Promise<Redemption[]> {
+    return await db
+      .select()
+      .from(redemptions)
+      .where(eq(redemptions.userId, userId))
+      .orderBy(desc(redemptions.createdAt));
+  }
+
+  async getLeaderboard(limit: number = 10): Promise<(User & { rank: number })[]> {
+    const leaderboard = await db
+      .select({
+        id: users.id,
+        telegramId: users.telegramId,
+        username: users.username,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        coins: users.coins,
+        level: users.level,
+        referralCode: users.referralCode,
+        referredBy: users.referredBy,
+        ipAddress: users.ipAddress,
+        deviceId: users.deviceId,
+        isActive: users.isActive,
+        isBanned: users.isBanned,
+        banReason: users.banReason,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+        rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${users.coins} DESC)`
+      })
+      .from(users)
+      .where(eq(users.isActive, true))
+      .orderBy(desc(users.coins))
+      .limit(limit);
+
+    return leaderboard;
+  }
+
+  async getUserRank(userId: string): Promise<number> {
+    const result = await db
+      .select({
+        rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${users.coins} DESC)`
+      })
+      .from(users)
+      .where(and(eq(users.id, userId), eq(users.isActive, true)));
+
+    return result[0]?.rank || 0;
+  }
+
+  async createFraudDetection(detection: Omit<FraudDetection, 'id' | 'createdAt'>): Promise<FraudDetection> {
+    const [newDetection] = await db
+      .insert(fraudDetection)
+      .values(detection)
+      .returning();
+    return newDetection;
+  }
+
+  async getUsersByIp(ipAddress: string): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .where(eq(users.ipAddress, ipAddress));
+  }
+
+  async getUsersByDevice(deviceId: string): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .where(eq(users.deviceId, deviceId));
+  }
+}
+
+export const storage = new DatabaseStorage();
