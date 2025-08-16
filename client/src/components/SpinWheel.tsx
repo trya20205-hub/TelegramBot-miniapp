@@ -215,29 +215,7 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
         </Card>
       )}
 
-      {/* Possible Rewards */}
-      <Card className="glass-card border-white/10">
-        <CardContent className="p-4">
-          <h3 className="font-semibold mb-3 text-center" data-testid="rewards-title">🎯 Possible Rewards</h3>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="bg-white/5 rounded-lg p-3 border border-white/10" data-testid="reward-tier-low">
-              <div className="text-2xl mb-1">💰</div>
-              <div className="text-xs text-blue-300">100-500 RC</div>
-              <div className="text-xs text-gray-400">60% chance</div>
-            </div>
-            <div className="bg-white/5 rounded-lg p-3 border border-white/10" data-testid="reward-tier-medium">
-              <div className="text-2xl mb-1">💎</div>
-              <div className="text-xs text-blue-300">1000 RC</div>
-              <div className="text-xs text-gray-400">25% chance</div>
-            </div>
-            <div className="bg-white/5 rounded-lg p-3 border border-white/10" data-testid="reward-tier-high">
-              <div className="text-2xl mb-1">🎁</div>
-              <div className="text-xs text-blue-300">Bonus Spin</div>
-              <div className="text-xs text-gray-400">10% chance</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+
     </div>
   );
 }

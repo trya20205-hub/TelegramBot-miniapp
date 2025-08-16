@@ -54,6 +54,7 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 - RC structure should be clearly visible in wheel interface
 - **No probability/reward chances sections** - Keep interface clean without showing odds
 - **No "possible rewards" sections** - Focus on direct wheel interaction only
+- **Confirmed RC Structure**: 0 RC (20%), 300 RC (35%), 500 RC (27%), 800 RC (10%), 1000 RC (5%), 1500 RC (3%)
 
 ## Recent Changes
 - Updated hosting plan to Render.com for 24/7 uptime
