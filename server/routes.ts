@@ -91,6 +91,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get user balance
+  app.get("/api/user/:userId/balance", async (req, res) => {
+    try {
+      const userId = req.params.userId;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      res.json({ 
+        balance: user.coins,
+        userId: user.id,
+        username: user.username || user.firstName || 'User'
+      });
+    } catch (error) {
+      console.error("Balance fetch error:", error);
+      res.status(500).json({ error: "Failed to fetch balance" });
+    }
+  });
+
   // Spin wheel
   app.post("/api/spin", async (req, res) => {
     try {

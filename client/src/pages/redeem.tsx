@@ -1,0 +1,305 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link } from "wouter";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { 
+  CreditCard, 
+  Smartphone, 
+  Gift, 
+  Bitcoin,
+  ExternalLink,
+  Coins,
+  AlertCircle,
+  CheckCircle,
+  ArrowLeft 
+} from "lucide-react";
+
+interface RedeemPageProps {
+  userId?: string;
+}
+
+interface UserBalance {
+  balance: number;
+  userId: string;
+  username: string;
+}
+
+interface RedemptionOption {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ReactNode;
+  minAmount: number;
+  minCoins: number;
+  exchangeRate: string;
+  formUrl: string;
+  available: boolean;
+  comingSoon?: boolean;
+}
+
+export default function RedeemPage({ userId }: RedeemPageProps) {
+  const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
+
+  // Fetch user balance
+  const { data: userBalance, isLoading } = useQuery<UserBalance>({
+    queryKey: [`/api/user/${userId}/balance`],
+    enabled: !!userId,
+  });
+
+  const redemptionOptions: RedemptionOption[] = [
+    {
+      id: 'mobile',
+      title: 'Mobile Recharge',
+      description: 'Instant mobile/DTH recharge for all operators',
+      icon: <Smartphone className="w-6 h-6" />,
+      minAmount: 200,
+      minCoins: 20000,
+      exchangeRate: '100 RC = ₹1',
+      formUrl: 'https://forms.google.com/mobile-recharge', // Replace with actual form URL
+      available: true
+    },
+    {
+      id: 'upi',
+      title: 'UPI Transfer',
+      description: 'Direct transfer to your UPI ID',
+      icon: <CreditCard className="w-6 h-6" />,
+      minAmount: 200,
+      minCoins: 20000,
+      exchangeRate: '100 RC = ₹1',
+      formUrl: 'https://forms.google.com/upi-transfer', // Replace with actual form URL
+      available: true
+    },
+    {
+      id: 'gift_card',
+      title: 'Gift Cards',
+      description: 'Amazon, Flipkart, Google Play and more',
+      icon: <Gift className="w-6 h-6" />,
+      minAmount: 200,
+      minCoins: 20000,
+      exchangeRate: '100 RC = ₹1',
+      formUrl: 'https://forms.google.com/gift-cards', // Replace with actual form URL
+      available: true
+    },
+    {
+      id: 'crypto',
+      title: 'Cryptocurrency',
+      description: 'Bitcoin, Ethereum, USDT and more',
+      icon: <Bitcoin className="w-6 h-6" />,
+      minAmount: 1200,
+      minCoins: 120000,
+      exchangeRate: '100 RC = ₹1',
+      formUrl: 'https://forms.google.com/cryptocurrency', // Replace with actual form URL
+      available: true,
+      comingSoon: false
+    }
+  ];
+
+  const handleRedemption = (option: RedemptionOption) => {
+    if (!userBalance || userBalance.balance < option.minCoins) {
+      return;
+    }
+
+    // Open Google Form in new tab with user data pre-filled
+    const formUrl = new URL(option.formUrl);
+    formUrl.searchParams.append('userId', userId || '');
+    formUrl.searchParams.append('method', option.id);
+    formUrl.searchParams.append('currentCoins', userBalance.balance.toString());
+    
+    window.open(formUrl.toString(), '_blank');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4 animate-pulse">
+        <div className="h-32 bg-white/5 rounded-lg"></div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-40 bg-white/5 rounded-lg"></div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-telegram-dark via-telegram to-telegram-light">
+      {/* Navigation Header */}
+      <header className="px-4 py-4">
+        <div className="flex items-center space-x-4">
+          <Link href="/">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              className="p-2 text-blue-300 hover:text-white hover:bg-white/10"
+              data-testid="button-back-home"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-xl font-bold text-white">Redeem Rewards</h1>
+            <p className="text-sm text-blue-300">Convert your RC to real rewards</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-2xl mx-auto px-4 pb-6 space-y-6">
+      {/* Balance Card */}
+      <Card className="glass-card border-white/10">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-white text-center">
+            <Coins className="w-6 h-6 inline-block mr-2" />
+            Your Balance
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="text-center">
+          <div className="text-4xl font-bold text-gold mb-2" data-testid="user-balance">
+            {userBalance?.balance.toLocaleString() || 0} RC
+          </div>
+          <div className="text-blue-300">
+            ≈ ₹{((userBalance?.balance || 0) / 100).toFixed(2)}
+          </div>
+          <div className="text-sm text-blue-300 mt-2">
+            Welcome, {userBalance?.username || 'User'}!
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Exchange Rate Info */}
+      <Card className="glass-card border-white/10 bg-blue-900/20">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-center space-x-2 text-blue-300">
+            <AlertCircle className="w-5 h-5" />
+            <span className="font-semibold">Exchange Rate: 100 RC = ₹1</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Redemption Options */}
+      <div className="space-y-4">
+        <h2 className="text-xl font-semibold text-white mb-4">Choose Redemption Method</h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {redemptionOptions.map((option) => {
+            const canAfford = (userBalance?.balance || 0) >= option.minCoins;
+            const isDisabled = !option.available || !canAfford;
+
+            return (
+              <Card 
+                key={option.id}
+                className={`glass-card border-white/10 transition-all cursor-pointer hover:border-white/30 ${
+                  isDisabled ? 'opacity-50' : 'hover:scale-105'
+                } ${
+                  selectedMethod === option.id ? 'border-gold' : ''
+                }`}
+                onClick={() => !isDisabled && setSelectedMethod(option.id)}
+                data-testid={`redemption-option-${option.id}`}
+              >
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center space-x-3 text-white">
+                    <div className="text-gold">{option.icon}</div>
+                    <div>
+                      <div className="text-lg">{option.title}</div>
+                      {option.comingSoon && (
+                        <Badge variant="outline" className="ml-2">
+                          Coming Soon
+                        </Badge>
+                      )}
+                    </div>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-blue-300 text-sm">{option.description}</p>
+                  
+                  <div className="space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Minimum:</span>
+                      <span className="text-white">₹{option.minAmount}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-gray-400">Required RC:</span>
+                      <span className="text-white">{option.minCoins.toLocaleString()}</span>
+                    </div>
+                  </div>
+
+                  <Separator className="bg-white/10" />
+
+                  <div className="flex items-center justify-between">
+                    {canAfford ? (
+                      <div className="flex items-center text-green-400 text-sm">
+                        <CheckCircle className="w-4 h-4 mr-1" />
+                        Eligible
+                      </div>
+                    ) : (
+                      <div className="text-red-400 text-sm">
+                        Need {(option.minCoins - (userBalance?.balance || 0)).toLocaleString()} more RC
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Redeem Button */}
+      {selectedMethod && (
+        <Card className="glass-card border-white/10 bg-green-900/20">
+          <CardContent className="p-4">
+            <div className="text-center space-y-4">
+              <h3 className="text-lg font-semibold text-green-400">
+                Ready to Redeem via {redemptionOptions.find(o => o.id === selectedMethod)?.title}?
+              </h3>
+              <p className="text-blue-300 text-sm">
+                You'll be redirected to a Google Form to complete your redemption request.
+                Our team will process it within 12-48 hours.
+              </p>
+              <Button
+                onClick={() => {
+                  const option = redemptionOptions.find(o => o.id === selectedMethod);
+                  if (option) handleRedemption(option);
+                }}
+                className="bg-gradient-to-r from-green-600 to-green-500 hover:from-green-500 hover:to-green-400 text-white font-bold py-3 px-8 rounded-lg shadow-lg transform hover:scale-105 transition-all"
+                data-testid="button-proceed-redemption"
+              >
+                <ExternalLink className="w-4 h-4 mr-2" />
+                Proceed to Redemption Form
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Processing Info */}
+      <Card className="glass-card border-white/10 bg-gray-900/20">
+        <CardContent className="p-4">
+          <h3 className="font-semibold text-white mb-3">Processing Information</h3>
+          <div className="space-y-2 text-sm text-blue-300">
+            <div className="flex justify-between">
+              <span>Mobile/UPI Recharge:</span>
+              <span>12-24 hours</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Gift Cards:</span>
+              <span>24-48 hours</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Cryptocurrency:</span>
+              <span>24-48 hours</span>
+            </div>
+          </div>
+          <Separator className="bg-white/10 my-3" />
+          <p className="text-xs text-gray-400">
+            * All redemptions are processed manually to ensure security and accuracy.
+            You'll receive updates via Telegram once processed.
+          </p>
+        </CardContent>
+      </Card>
+      </div>
+    </div>
+  );
+}

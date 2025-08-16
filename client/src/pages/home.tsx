@@ -5,7 +5,7 @@ import SpinWheel from "@/components/SpinWheel";
 import TaskList from "@/components/TaskList";
 import ReferralSystem from "@/components/ReferralSystem";
 import Leaderboard from "@/components/Leaderboard";
-import RedemptionModal from "@/components/RedemptionModal";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -53,7 +53,7 @@ declare global {
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'spin' | 'tasks' | 'friends' | 'leaderboard'>('spin');
   const [user, setUser] = useState<User | null>(null);
-  const [showRedemption, setShowRedemption] = useState(false);
+
 
   // Initialize Telegram WebApp
   useEffect(() => {
@@ -196,14 +196,15 @@ export default function Home() {
 
         {/* Redemption Button */}
         <div className="px-4 py-4">
-          <Button
-            className="w-full bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600 text-white font-bold py-4 rounded-xl shadow-lg transform hover:scale-105 transition-all duration-200"
-            onClick={() => setShowRedemption(true)}
-            data-testid="button-redeem"
-          >
-            <span className="mr-2">🎁</span>
-            Redeem Rewards
-          </Button>
+          <Link href="/redeem" className="block">
+            <Button
+              className="w-full bg-gradient-to-r from-green-600 to-green-500 hover:from-green-700 hover:to-green-600 text-white font-bold py-4 rounded-xl shadow-lg transform hover:scale-105 transition-all duration-200"
+              data-testid="button-redeem"
+            >
+              <span className="mr-2">🎁</span>
+              Redeem Rewards
+            </Button>
+          </Link>
         </div>
 
         {/* Legal Disclaimer */}
@@ -219,14 +220,7 @@ export default function Home() {
         </div>
       </main>
 
-      {/* Redemption Modal */}
-      {showRedemption && (
-        <RedemptionModal
-          userId={user?.id}
-          userCoins={userCoins}
-          onClose={() => setShowRedemption(false)}
-        />
-      )}
+
     </div>
   );
 }
