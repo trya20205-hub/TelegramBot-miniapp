@@ -153,21 +153,77 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
         </CardContent>
       </Card>
 
+      {/* Reward Probability Legend */}
+      <Card className="glass-card border-white/10">
+        <CardContent className="p-4">
+          <h4 className="font-semibold text-white mb-3 text-center" data-testid="probability-title">
+            Reward Chances
+          </h4>
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#90CAF9' }}></div>
+                <span className="text-blue-300">100 RC</span>
+              </div>
+              <span className="text-gold font-bold">30%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#42A5F5' }}></div>
+                <span className="text-blue-300">200 RC</span>
+              </div>
+              <span className="text-gold font-bold">25%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#1A73E8' }}></div>
+                <span className="text-blue-300">500 RC</span>
+              </div>
+              <span className="text-gold font-bold">20%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#FF6B35' }}></div>
+                <span className="text-blue-300">1000 RC</span>
+              </div>
+              <span className="text-gold font-bold">15%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#FFD700' }}></div>
+                <span className="text-blue-300">1500 RC</span>
+              </div>
+              <span className="text-gold font-bold">5%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center">
+                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#E91E63' }}></div>
+                <span className="text-blue-300">Bonus Spin</span>
+              </div>
+              <span className="text-gold font-bold">5%</span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Spin Wheel */}
       <Card className="glass-card border-white/10">
         <CardContent className="p-6 text-center">
           <div className="relative">
-            <div className="w-64 h-64 mx-auto mb-6 relative">
+            <div className="w-72 h-72 mx-auto mb-6 relative">
               <canvas
                 ref={canvasRef}
-                width={256}
-                height={256}
-                className="w-full h-full"
+                width={288}
+                height={288}
+                className="w-full h-full drop-shadow-2xl"
                 data-testid="spin-wheel-canvas"
               />
-              {/* Wheel Pointer */}
-              <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-2">
-                <div className="w-0 h-0 border-l-4 border-r-4 border-b-8 border-l-transparent border-r-transparent border-b-gold drop-shadow-lg"></div>
+              {/* Enhanced Wheel Pointer */}
+              <div className="absolute top-2 left-1/2 transform -translate-x-1/2">
+                <div className="relative">
+                  <div className="w-0 h-0 border-l-6 border-r-6 border-b-12 border-l-transparent border-r-transparent border-b-gold drop-shadow-xl"></div>
+                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-gold rounded-full border-2 border-white"></div>
+                </div>
               </div>
             </div>
             
