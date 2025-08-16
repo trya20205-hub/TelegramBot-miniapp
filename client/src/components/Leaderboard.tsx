@@ -72,17 +72,17 @@ export default function Leaderboard({ userId }: LeaderboardProps) {
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <div className="bg-yellow-600/20 rounded-lg p-2" data-testid="prize-first">
               <div className="text-lg">🥇</div>
-              <div className="font-semibold">500,000 RC</div>
+              <div className="font-semibold">5,000 RC</div>
               <div className="text-gray-400">Gift Card</div>
             </div>
             <div className="bg-gray-400/20 rounded-lg p-2" data-testid="prize-second">
               <div className="text-lg">🥈</div>
-              <div className="font-semibold">200,000 RC</div>
+              <div className="font-semibold">2,000 RC</div>
               <div className="text-gray-400">Gift Card</div>
             </div>
             <div className="bg-orange-600/20 rounded-lg p-2" data-testid="prize-third">
               <div className="text-lg">🥉</div>
-              <div className="font-semibold">100,000 RC</div>
+              <div className="font-semibold">1,000 RC</div>
               <div className="text-gray-400">Gift Card</div>
             </div>
           </div>
@@ -170,7 +170,7 @@ export default function Leaderboard({ userId }: LeaderboardProps) {
           </h5>
           <ul className="text-xs text-purple-200 space-y-1">
             <li data-testid="tip-1">• Complete daily check-ins for streak bonuses</li>
-            <li data-testid="tip-2">• Refer friends for 500 RC each</li>
+            <li data-testid="tip-2">• Refer friends for 1,500 RC each</li>
             <li data-testid="tip-3">• Join our Telegram channels for bonus tasks</li>
             <li data-testid="tip-4">• Spin the wheel twice daily for maximum rewards</li>
           </ul>
