@@ -51,7 +51,7 @@ export function useWheel(canvasRef: React.RefObject<HTMLCanvasElement>) {
       // Draw segment with gradient
       const segmentGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
       segmentGradient.addColorStop(0, segment.color);
-      segmentGradient.addColorStop(1, shadeColor(segment.color, -20));
+      segmentGradient.addColorStop(1, segment.color);
 
       ctx.beginPath();
       ctx.moveTo(centerX, centerY);
@@ -74,23 +74,28 @@ export function useWheel(canvasRef: React.RefObject<HTMLCanvasElement>) {
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Draw reward amount (larger text)
+      // Draw reward amount (clear, readable text)
       ctx.save();
       ctx.translate(centerX, centerY);
       ctx.rotate(startAngle + segmentAngle / 2);
       ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      
+      // Draw text with strong outline for visibility
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 16px Inter';
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
-      ctx.lineWidth = 3;
-      ctx.strokeText(segment.text, radius * 0.65, -5);
-      ctx.fillText(segment.text, radius * 0.65, -5);
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 4;
+      ctx.font = 'bold 18px Arial, sans-serif';
+      
+      // Draw reward number
+      ctx.strokeText(segment.text, radius * 0.7, -8);
+      ctx.fillText(segment.text, radius * 0.7, -8);
       
       // Draw "RC" label for coin rewards
       if (segment.reward > 0) {
-        ctx.font = 'bold 10px Inter';
-        ctx.strokeText('RC', radius * 0.65, 10);
-        ctx.fillText('RC', radius * 0.65, 10);
+        ctx.font = 'bold 12px Arial, sans-serif';
+        ctx.strokeText('RC', radius * 0.7, 8);
+        ctx.fillText('RC', radius * 0.7, 8);
       }
       
       ctx.restore();
@@ -121,19 +126,6 @@ export function useWheel(canvasRef: React.RefObject<HTMLCanvasElement>) {
     ctx.fillStyle = '#ffffff';
     ctx.fill();
   }, [canvasRef]);
-
-  // Helper function to shade colors
-  const shadeColor = (color: string, percent: number) => {
-    const f = parseInt(color.slice(1), 16);
-    const t = percent < 0 ? 0 : 255;
-    const p = percent < 0 ? percent * -1 : percent;
-    const R = f >> 16;
-    const G = f >> 8 & 0x00FF;
-    const B = f & 0x0000FF;
-    return "#" + (0x1000000 + (Math.round((t - R) * p / 100) + R) * 0x10000 + 
-      (Math.round((t - G) * p / 100) + G) * 0x100 + 
-      (Math.round((t - B) * p / 100) + B)).toString(16).slice(1);
-  };
 
   const spinWheel = useCallback((onComplete: () => void) => {
     if (isSpinning.current) return;
