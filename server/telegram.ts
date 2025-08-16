@@ -31,7 +31,7 @@ export async function handleStart(telegramId: string, firstName?: string, lastNa
         lastName,
         referralCode: newReferralCode,
         referredBy: referralCode,
-        coins: 1000, // Starting bonus
+        coins: 0, // No welcome bonus
         level: 1
       });
 
@@ -69,10 +69,9 @@ export async function verifyChannelMembership(telegramId: string, channelUsernam
 // Send welcome message
 export async function sendWelcomeMessage(telegramId: string, user: any) {
   const welcomeText = `
-🎉 Welcome to RewardCoin Bot! 🎉
+🎉 Welcome to SpinNRewards! 🎉
 
-🪙 You've received 1,000 RC as a welcome bonus!
-🎯 Spin the wheel daily to earn more rewards
+🎯 Spin the wheel daily to earn RC rewards
 📝 Complete tasks for extra coins
 👥 Invite friends to boost your earnings
 
