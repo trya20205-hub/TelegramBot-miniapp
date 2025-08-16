@@ -25,6 +25,7 @@ import {
   calculateDailyReward,
   checkFraudRisk
 } from "./telegram";
+import { fraudDetectionService } from "./fraud-detection";
 import { z } from "zod";
 
 const authSchema = z.object({
@@ -77,6 +78,13 @@ const postReplySchema = z.object({
   userId: z.string(),
   username: z.string(),
   content: z.string().min(1).max(500)
+});
+
+const fraudAssessmentSchema = z.object({
+  userId: z.string(),
+  ipAddress: z.string().optional(),
+  deviceId: z.string().optional(),
+  action: z.enum(['login', 'spin', 'task_completion', 'referral', 'redemption']).optional()
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -494,6 +502,128 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get redemptions error:", error);
       res.status(500).json({ error: "Failed to fetch redemptions" });
+    }
+  });
+
+  // Fraud Detection API Endpoints
+  
+  // Assess user fraud risk
+  app.post("/api/fraud/assess", async (req, res) => {
+    try {
+      const data = fraudAssessmentSchema.parse(req.body);
+      
+      const riskAssessment = await fraudDetectionService.assessUserRisk(data.userId, {
+        ipAddress: data.ipAddress,
+        deviceId: data.deviceId
+      });
+      
+      res.json(riskAssessment);
+    } catch (error) {
+      console.error("Fraud assessment error:", error);
+      res.status(500).json({ error: "Fraud assessment failed" });
+    }
+  });
+
+  // Get user fraud history
+  app.get("/api/user/:userId/fraud-history", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const fraudHistory = await fraudDetectionService.getUserFraudHistory(userId);
+      res.json({ fraudHistory });
+    } catch (error) {
+      console.error("Get fraud history error:", error);
+      res.status(500).json({ error: "Failed to fetch fraud history" });
+    }
+  });
+
+  // Admin endpoint to detect fraud patterns
+  app.post("/api/admin/fraud/detect-patterns", async (req, res) => {
+    try {
+      await fraudDetectionService.detectFraudPatterns();
+      res.json({ message: "Fraud pattern detection completed" });
+    } catch (error) {
+      console.error("Pattern detection error:", error);
+      res.status(500).json({ error: "Pattern detection failed" });
+    }
+  });
+
+  // Get all fraud detection logs for admin
+  app.get("/api/admin/fraud-logs", async (req, res) => {
+    try {
+      const fraudHistory = await db
+        .select()
+        .from(fraudDetection)
+        .orderBy(desc(fraudDetection.createdAt))
+        .limit(100);
+      
+      res.json({ fraudHistory });
+    } catch (error) {
+      console.error("Get fraud logs error:", error);
+      res.status(500).json({ error: "Failed to fetch fraud logs" });
+    }
+  });
+
+  // Enhanced user authentication with fraud check
+  app.post("/api/auth/enhanced", async (req, res) => {
+    try {
+      const data = authSchema.extend({
+        ipAddress: z.string().optional(),
+        deviceId: z.string().optional()
+      }).parse(req.body);
+
+      // First authenticate or create user
+      let user = await storage.getUserByTelegramId(data.telegramId);
+      
+      if (!user) {
+        const referralCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+        user = await storage.createUser({
+          telegramId: data.telegramId,
+          username: data.username,
+          firstName: data.firstName,
+          lastName: data.lastName,
+          referralCode,
+          ipAddress: data.ipAddress,
+          deviceId: data.deviceId
+        });
+      } else {
+        // Update IP and device info if provided
+        if (data.ipAddress || data.deviceId) {
+          await storage.updateUser(user.id, {
+            ipAddress: data.ipAddress || user.ipAddress,
+            deviceId: data.deviceId || user.deviceId
+          });
+        }
+      }
+
+      // Assess fraud risk for this login
+      const riskAssessment = await fraudDetectionService.assessUserRisk(user.id, {
+        ipAddress: data.ipAddress,
+        deviceId: data.deviceId
+      });
+
+      // Create verification record
+      await fraudDetectionService.createVerificationRecord(
+        user.id,
+        'login_verification',
+        riskAssessment.riskLevel === 'critical' ? 'suspicious' : 'verified',
+        {
+          ipAddress: data.ipAddress,
+          deviceId: data.deviceId,
+          loginTime: new Date().toISOString()
+        },
+        riskAssessment.riskScore
+      );
+
+      // Return user data with risk information
+      res.json({ 
+        user, 
+        riskAssessment,
+        requiresVerification: riskAssessment.riskLevel === 'high' || riskAssessment.riskLevel === 'critical'
+      });
+
+    } catch (error) {
+      console.error("Enhanced auth error:", error);
+      res.status(500).json({ error: "Authentication failed" });
     }
   });
 

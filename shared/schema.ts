@@ -98,10 +98,37 @@ export const redemptions = pgTable("redemptions", {
 export const fraudDetection = pgTable("fraud_detection", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id),
-  riskType: varchar("risk_type").notNull(), // 'ip_limit', 'device_limit', 'suspicious_activity'
-  riskLevel: varchar("risk_level").notNull(), // 'low', 'medium', 'high'
+  riskType: varchar("risk_type").notNull(), // 'ip_limit', 'device_limit', 'suspicious_activity', 'referral_abuse', 'rapid_earning'
+  riskLevel: varchar("risk_level").notNull(), // 'low', 'medium', 'high', 'critical'
   details: jsonb("details"),
-  action: varchar("action"), // 'warning', 'temporary_ban', 'permanent_ban'
+  action: varchar("action"), // 'warning', 'temporary_ban', 'permanent_ban', 'coins_frozen', 'account_review'
+  actionTaken: boolean("action_taken").notNull().default(false),
+  resolvedAt: timestamp("resolved_at"),
+  resolvedBy: varchar("resolved_by"), // admin user id
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+// Fraud patterns tracking
+export const fraudPatterns = pgTable("fraud_patterns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  patternType: varchar("pattern_type").notNull(), // 'ip_cluster', 'device_cluster', 'referral_ring', 'rapid_completion'
+  identifiers: jsonb("identifiers").notNull(), // IPs, device IDs, user IDs involved
+  severity: varchar("severity").notNull(), // 'low', 'medium', 'high', 'critical'
+  affectedUsers: integer("affected_users").notNull().default(0),
+  totalCoinsInvolved: integer("total_coins_involved").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  detectedAt: timestamp("detected_at").notNull().default(sql`now()`),
+  resolvedAt: timestamp("resolved_at")
+});
+
+// Account verification logs
+export const accountVerification = pgTable("account_verification", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  verificationType: varchar("verification_type").notNull(), // 'telegram_check', 'ip_verification', 'device_verification', 'activity_verification'
+  verificationStatus: varchar("verification_status").notNull(), // 'pending', 'verified', 'failed', 'suspicious'
+  verificationData: jsonb("verification_data"),
+  riskScore: integer("risk_score").notNull().default(0), // 0-100
   createdAt: timestamp("created_at").notNull().default(sql`now()`)
 });
 
@@ -125,6 +152,7 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   dailyCheckins: many(dailyCheckins),
   redemptions: many(redemptions),
   fraudDetections: many(fraudDetection),
+  accountVerifications: many(accountVerification),
   chatMessages: many(chatMessages),
   communityPosts: many(communityPosts),
   postLikes: many(postLikes),
@@ -187,6 +215,13 @@ export const redemptionsRelations = relations(redemptions, ({ one }) => ({
 export const fraudDetectionRelations = relations(fraudDetection, ({ one }) => ({
   user: one(users, {
     fields: [fraudDetection.userId],
+    references: [users.id]
+  })
+}));
+
+export const accountVerificationRelations = relations(accountVerification, ({ one }) => ({
+  user: one(users, {
+    fields: [accountVerification.userId],
     references: [users.id]
   })
 }));
@@ -349,3 +384,7 @@ export type InsertCommunityPost = z.infer<typeof insertCommunityPostSchema>;
 export type PostLike = typeof postLikes.$inferSelect;
 export type PostReply = typeof postReplies.$inferSelect;
 export type InsertPostReply = z.infer<typeof insertPostReplySchema>;
+
+// Anti-Fraud Types
+export type FraudPattern = typeof fraudPatterns.$inferSelect;
+export type AccountVerification = typeof accountVerification.$inferSelect;
