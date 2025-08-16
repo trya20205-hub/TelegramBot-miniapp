@@ -97,8 +97,8 @@ export default function Home() {
 
   // Update user state when data changes
   useEffect(() => {
-    if (userData?.user) {
-      setUser(userData.user);
+    if (userData && typeof userData === 'object' && 'user' in userData) {
+      setUser((userData as any).user);
     }
   }, [userData]);
 

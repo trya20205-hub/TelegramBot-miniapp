@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -27,6 +27,12 @@ interface UserBalance {
   username: string;
 }
 
+interface CurrencyInfo {
+  code: string;
+  symbol: string;
+  rate: number;
+}
+
 interface RedemptionOption {
   id: string;
   title: string;
@@ -40,8 +46,44 @@ interface RedemptionOption {
   comingSoon?: boolean;
 }
 
+// Currency conversion rates (base: INR)
+const CURRENCY_RATES: { [key: string]: CurrencyInfo } = {
+  'IN': { code: 'INR', symbol: '₹', rate: 1 },
+  'US': { code: 'USD', symbol: '$', rate: 0.012 },
+  'GB': { code: 'GBP', symbol: '£', rate: 0.0095 },
+  'AU': { code: 'AUD', symbol: 'A$', rate: 0.018 },
+  'CA': { code: 'CAD', symbol: 'C$', rate: 0.016 },
+  'SG': { code: 'SGD', symbol: 'S$', rate: 0.016 },
+  'default': { code: 'USD', symbol: '$', rate: 0.012 }
+};
+
 export default function RedeemPage({ userId }: RedeemPageProps) {
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
+  const [currency, setCurrency] = useState<CurrencyInfo>(CURRENCY_RATES.default);
+
+  // Detect user location and set currency
+  useEffect(() => {
+    const detectCurrency = async () => {
+      try {
+        // Try to get location from browser API
+        const response = await fetch('https://ipapi.co/json/');
+        const data = await response.json();
+        const countryCode = data.country_code;
+        
+        setCurrency(CURRENCY_RATES[countryCode] || CURRENCY_RATES.default);
+      } catch (error) {
+        // Fallback to timezone detection
+        const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+        if (timezone.includes('Asia/Kolkata') || timezone.includes('Asia/Calcutta')) {
+          setCurrency(CURRENCY_RATES.IN);
+        } else {
+          setCurrency(CURRENCY_RATES.default);
+        }
+      }
+    };
+
+    detectCurrency();
+  }, []);
 
   // Fetch user balance
   const { data: userBalance, isLoading } = useQuery<UserBalance>({
@@ -55,44 +97,44 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       title: 'Mobile Recharge',
       description: 'Instant mobile/DTH recharge for all operators',
       icon: <Smartphone className="w-6 h-6" />,
-      minAmount: 200,
+      minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
-      exchangeRate: '100 RC = ₹1',
-      formUrl: 'https://forms.google.com/mobile-recharge', // Replace with actual form URL
-      available: true
+      exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
+      formUrl: 'https://forms.google.com/mobile-recharge',
+      available: currency.code === 'INR' // Only available in India
     },
     {
       id: 'upi',
-      title: 'UPI Transfer',
+      title: 'UPI Transfer', 
       description: 'Direct transfer to your UPI ID',
       icon: <CreditCard className="w-6 h-6" />,
-      minAmount: 200,
+      minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
-      exchangeRate: '100 RC = ₹1',
-      formUrl: 'https://forms.google.com/upi-transfer', // Replace with actual form URL
-      available: true
+      exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
+      formUrl: 'https://forms.google.com/upi-transfer',
+      available: currency.code === 'INR' // Only available in India
     },
     {
       id: 'gift_card',
       title: 'Gift Cards',
-      description: 'Amazon, Flipkart, Google Play and more',
+      description: 'Amazon, Google Play, Steam and more',
       icon: <Gift className="w-6 h-6" />,
-      minAmount: 200,
+      minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
-      exchangeRate: '100 RC = ₹1',
-      formUrl: 'https://forms.google.com/gift-cards', // Replace with actual form URL
-      available: true
+      exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
+      formUrl: 'https://forms.google.com/gift-cards',
+      available: true // Available globally
     },
     {
       id: 'crypto',
       title: 'Cryptocurrency',
-      description: 'Bitcoin, Ethereum, USDT and more',
+      description: 'USDT, TON and other stablecoins',
       icon: <Bitcoin className="w-6 h-6" />,
-      minAmount: 1200,
+      minAmount: currency.code === 'INR' ? 1200 : Math.ceil(1200 * currency.rate),
       minCoins: 120000,
-      exchangeRate: '100 RC = ₹1',
-      formUrl: 'https://forms.google.com/cryptocurrency', // Replace with actual form URL
-      available: true,
+      exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
+      formUrl: 'https://forms.google.com/cryptocurrency',
+      available: true, // Available globally
       comingSoon: false
     }
   ];
@@ -160,7 +202,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
             {userBalance?.balance.toLocaleString() || 0} RC
           </div>
           <div className="text-blue-300">
-            ≈ ₹{((userBalance?.balance || 0) / 100).toFixed(2)}
+            ≈ {currency.symbol}{(((userBalance?.balance || 0) / 100) * currency.rate).toFixed(2)} {currency.code}
           </div>
           <div className="text-sm text-blue-300 mt-2">
             Welcome, {userBalance?.username || 'User'}!
@@ -173,7 +215,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
         <CardContent className="p-4">
           <div className="flex items-center justify-center space-x-2 text-blue-300">
             <AlertCircle className="w-5 h-5" />
-            <span className="font-semibold">Exchange Rate: 100 RC = ₹1</span>
+            <span className="font-semibold">Exchange Rate: 100 RC = {currency.symbol}1 {currency.code}</span>
           </div>
         </CardContent>
       </Card>
@@ -217,7 +259,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-400">Minimum:</span>
-                      <span className="text-white">₹{option.minAmount}</span>
+                      <span className="text-white">{currency.symbol}{option.minAmount}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-400">Required RC:</span>

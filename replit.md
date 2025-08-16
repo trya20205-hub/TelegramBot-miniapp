@@ -72,6 +72,13 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 - Webhook endpoints for production deployment
 - Daily check-in system with streak tracking
 - Anti-fraud detection with IP and device limits
+- **Redemption System Completed (Aug 16, 2025)**: Full redemption interface with Google Forms integration
+- Dedicated /redeem page with user balance API endpoint
+- Automatic currency detection based on user location (INR, USD, GBP, AUD, CAD, SGD)
+- Localized redemption amounts and currency display
+- Updated cryptocurrency options to USDT and TON only (removed Bitcoin/Ethereum)
+- Regional availability: UPI/Mobile recharge for India only, Gift Cards/Crypto globally
+- Fiat currency values shown only in redeem page, not home page
 
 ## Next Steps
 1. ✓ Design improved wheel interface with clear RC rewards
