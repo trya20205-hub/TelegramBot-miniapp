@@ -125,6 +125,10 @@ export const usersRelations = relations(users, ({ many, one }) => ({
   dailyCheckins: many(dailyCheckins),
   redemptions: many(redemptions),
   fraudDetections: many(fraudDetection),
+  chatMessages: many(chatMessages),
+  communityPosts: many(communityPosts),
+  postLikes: many(postLikes),
+  postReplies: many(postReplies),
   referrer: one(users, {
     fields: [users.referredBy],
     references: [users.referralCode]
@@ -219,6 +223,107 @@ export const insertRedemptionSchema = createInsertSchema(redemptions).omit({
   createdAt: true
 });
 
+// Chat Messages Schema
+export const chatMessages = pgTable("chat_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  username: text("username").notNull(),
+  message: text("message").notNull(),
+  messageType: varchar("message_type").notNull().default('text'), // 'text', 'system', 'achievement'
+  isGlobal: boolean("is_global").notNull().default(true),
+  roomId: varchar("room_id").notNull().default('global'),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+// Community Posts Schema
+export const communityPosts = pgTable("community_posts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  username: text("username").notNull(),
+  title: text("title").notNull(),
+  content: text("content").notNull(),
+  postType: varchar("post_type").notNull().default('tip'), // 'tip', 'achievement', 'question', 'celebration'
+  likes: integer("likes").notNull().default(0),
+  replies: integer("replies").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+// Post Likes Schema
+export const postLikes = pgTable("post_likes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: varchar("post_id").notNull().references(() => communityPosts.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+// Post Replies Schema
+export const postReplies = pgTable("post_replies", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  postId: varchar("post_id").notNull().references(() => communityPosts.id),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  username: text("username").notNull(),
+  content: text("content").notNull(),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+// Relations for chat and community
+export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
+  user: one(users, {
+    fields: [chatMessages.userId],
+    references: [users.id]
+  })
+}));
+
+export const communityPostsRelations = relations(communityPosts, ({ one, many }) => ({
+  user: one(users, {
+    fields: [communityPosts.userId],
+    references: [users.id]
+  }),
+  likes: many(postLikes),
+  replies: many(postReplies)
+}));
+
+export const postLikesRelations = relations(postLikes, ({ one }) => ({
+  post: one(communityPosts, {
+    fields: [postLikes.postId],
+    references: [communityPosts.id]
+  }),
+  user: one(users, {
+    fields: [postLikes.userId],
+    references: [users.id]
+  })
+}));
+
+export const postRepliesRelations = relations(postReplies, ({ one }) => ({
+  post: one(communityPosts, {
+    fields: [postReplies.postId],
+    references: [communityPosts.id]
+  }),
+  user: one(users, {
+    fields: [postReplies.userId],
+    references: [users.id]
+  })
+}));
+
+// Insert schemas for chat and community
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
+  id: true,
+  createdAt: true
+});
+
+export const insertCommunityPostSchema = createInsertSchema(communityPosts).omit({
+  id: true,
+  createdAt: true,
+  likes: true,
+  replies: true
+});
+
+export const insertPostReplySchema = createInsertSchema(postReplies).omit({
+  id: true,
+  createdAt: true
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -235,3 +340,12 @@ export type Redemption = typeof redemptions.$inferSelect;
 export type InsertRedemption = z.infer<typeof insertRedemptionSchema>;
 export type FraudDetection = typeof fraudDetection.$inferSelect;
 export type Contest = typeof contests.$inferSelect;
+
+// Chat and Community Types
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type CommunityPost = typeof communityPosts.$inferSelect;
+export type InsertCommunityPost = z.infer<typeof insertCommunityPostSchema>;
+export type PostLike = typeof postLikes.$inferSelect;
+export type PostReply = typeof postReplies.$inferSelect;
+export type InsertPostReply = z.infer<typeof insertPostReplySchema>;

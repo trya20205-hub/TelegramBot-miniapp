@@ -1,6 +1,22 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
+import { WebSocketServer, WebSocket } from 'ws';
 import { storage } from "./storage";
+import { 
+  chatMessages,
+  communityPosts,
+  postLikes,
+  postReplies,
+  insertChatMessageSchema,
+  insertCommunityPostSchema,
+  insertPostReplySchema,
+  type ChatMessage,
+  type CommunityPost,
+  type PostLike,
+  type PostReply
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, desc, count, sql, and } from "drizzle-orm";
 import { 
   handleStart, 
   verifyChannelMembership, 
@@ -38,6 +54,29 @@ const redemptionSchema = z.object({
     cryptoWallet: z.string().optional(),
     cryptoType: z.string().optional()
   }).optional()
+});
+
+const chatMessageSchema = z.object({
+  userId: z.string(),
+  username: z.string(),
+  message: z.string().min(1).max(500),
+  messageType: z.enum(['text', 'system', 'achievement']).default('text'),
+  roomId: z.string().default('global')
+});
+
+const communityPostSchema = z.object({
+  userId: z.string(),
+  username: z.string(),
+  title: z.string().min(1).max(100),
+  content: z.string().min(1).max(1000),
+  postType: z.enum(['tip', 'achievement', 'question', 'celebration']).default('tip')
+});
+
+const postReplySchema = z.object({
+  postId: z.string(),
+  userId: z.string(),
+  username: z.string(),
+  content: z.string().min(1).max(500)
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
