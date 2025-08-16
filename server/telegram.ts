@@ -9,7 +9,8 @@ if (!BOT_TOKEN) {
 }
 
 export const bot = new TelegramBot(BOT_TOKEN, { 
-  polling: process.env.NODE_ENV === 'development' 
+  polling: process.env.NODE_ENV === 'development',
+  webHook: process.env.NODE_ENV === 'production'
 });
 
 // Generate unique referral code

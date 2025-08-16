@@ -1,7 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { initializeTelegramBot } from "./telegram";
+import { initializeTelegramBot, bot } from "./telegram";
 
 const app = express();
 app.use(express.json());
@@ -70,6 +70,22 @@ app.use((req, res, next) => {
     log(`serving on port ${port}`);
     
     // Initialize Telegram bot after server starts
-    initializeTelegramBot().catch(console.error);
+    initializeTelegramBot().then(async () => {
+      // Set up webhook for production deployment
+      if (process.env.NODE_ENV === 'production') {
+        const webhookUrl = process.env.REPLIT_DOMAINS 
+          ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}/api/telegram/webhook`
+          : 'https://your-deployment-url.replit.app/api/telegram/webhook';
+        
+        try {
+          await bot.setWebHook(webhookUrl);
+          console.log(`✅ Webhook set to: ${webhookUrl}`);
+        } catch (error) {
+          console.error('❌ Failed to set webhook:', error);
+        }
+      } else {
+        console.log('🔄 Development mode: Using polling');
+      }
+    }).catch(console.error);
   });
 })();

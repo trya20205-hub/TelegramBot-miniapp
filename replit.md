@@ -91,6 +91,13 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 ## Next Steps
 1. ✓ Design improved wheel interface with clear RC rewards
 2. ✓ Telegram Bot Integration with task verification
-3. Set up Render.com deployment configuration  
+3. ✓ Replit Reserved VM deployment configuration
 4. Build comprehensive anti-fraud system
 5. Implement redemption processing system
+
+## Deployment Configuration
+- **Platform**: Replit Reserved VM (24/7 hosting with Core subscription)
+- **Environment**: Production uses webhooks, development uses polling
+- **Port**: 5000 (configured for Replit hosting)
+- **Domain**: Auto-configured using REPLIT_DOMAINS environment variable
+- **Bot Setup**: Automatic webhook configuration for production deployment
