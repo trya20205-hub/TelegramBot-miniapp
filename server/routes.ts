@@ -425,6 +425,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Telegram Bot Webhook (for production deployment)
+  app.post("/webhook/telegram", async (req, res) => {
+    try {
+      const update = req.body;
+      
+      // Handle different update types
+      if (update.message) {
+        const message = update.message;
+        const chatId = message.chat.id.toString();
+        const user = message.from;
+        
+        if (message.text?.startsWith('/start')) {
+          // Extract referral code from start parameter
+          const parts = message.text.split(' ');
+          const referralCode = parts.length > 1 ? parts[1] : undefined;
+          
+          try {
+            const userRecord = await handleStart(
+              user.id.toString(),
+              user.first_name,
+              user.last_name,
+              user.username,
+              referralCode
+            );
+            
+            await sendWelcomeMessage(chatId, userRecord);
+          } catch (error) {
+            console.error('Webhook start error:', error);
+          }
+        }
+      }
+      
+      res.status(200).json({ ok: true });
+    } catch (error) {
+      console.error("Telegram webhook error:", error);
+      res.status(500).json({ error: "Webhook processing failed" });
+    }
+  });
+
+  // Initialize/authenticate user via Telegram data
+  app.post("/api/auth/telegram", async (req, res) => {
+    try {
+      const data = authSchema.parse(req.body);
+      
+      // Check if user exists
+      let user = await storage.getUserByTelegramId(data.telegramId);
+      
+      if (!user) {
+        // Create new user if doesn't exist
+        const userRecord = await handleStart(
+          data.telegramId,
+          data.firstName,
+          data.lastName,
+          data.username
+        );
+        user = userRecord;
+      }
+      
+      res.json({ user });
+    } catch (error) {
+      console.error("Telegram auth error:", error);
+      res.status(500).json({ error: "Authentication failed" });
+    }
+  });
+
   // ADMIN ROUTES FOR TASK MANAGEMENT
   
   // Create new task

@@ -15,6 +15,7 @@ export interface IStorage {
   getUserByTelegramId(telegramId: string): Promise<User | undefined>;
   getUserByReferralCode(referralCode: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(userId: string, updates: Partial<User>): Promise<User>;
   updateUserCoins(userId: string, coins: number): Promise<void>;
   
   // Spin operations
@@ -78,6 +79,18 @@ export class DatabaseStorage implements IStorage {
       .values(insertUser)
       .returning();
     return user;
+  }
+
+  async updateUser(userId: string, updates: Partial<User>): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        ...updates,
+        updatedAt: sql`now()`
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser;
   }
 
   async updateUserCoins(userId: string, coins: number): Promise<void> {
@@ -297,6 +310,10 @@ export class DatabaseStorage implements IStorage {
         referredBy: users.referredBy,
         ipAddress: users.ipAddress,
         deviceId: users.deviceId,
+        dailyStreak: users.dailyStreak,
+        lastDailyCheck: users.lastDailyCheck,
+        totalReferrals: users.totalReferrals,
+        pendingReferrals: users.pendingReferrals,
         isActive: users.isActive,
         isBanned: users.isBanned,
         banReason: users.banReason,
