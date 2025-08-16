@@ -61,29 +61,30 @@ export default function Leaderboard({ userId }: LeaderboardProps) {
 
   return (
     <div className="space-y-4">
-      {/* Monthly Contest */}
+      {/* Monthly Referral Contest */}
       <Card className="glass-card border-white/10">
         <CardContent className="p-4">
-          <h3 className="font-semibold mb-3 text-center" data-testid="contest-title">🏆 Monthly Contest</h3>
-          <div className="text-center mb-4">
-            <div className="text-sm text-blue-300">Contest ends in:</div>
+          <h3 className="font-semibold mb-3 text-center" data-testid="contest-title">🏆 Milestone Rewards: Monthly Referral Leaderboard</h3>
+          <div className="text-center mb-3">
+            <div className="text-xs text-blue-300">Eligibility: Minimum 20 successful referrals to qualify</div>
+            <div className="text-sm text-blue-300 mt-1">Contest ends in:</div>
             <div className="text-xl font-bold text-gold" data-testid="contest-countdown">15d 8h 23m</div>
           </div>
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             <div className="bg-yellow-600/20 rounded-lg p-2" data-testid="prize-first">
               <div className="text-lg">🥇</div>
-              <div className="font-semibold">5,000 RC</div>
-              <div className="text-gray-400">Gift Card</div>
+              <div className="font-semibold">50,000 RC</div>
+              <div className="text-gray-400">1st Place</div>
             </div>
             <div className="bg-gray-400/20 rounded-lg p-2" data-testid="prize-second">
               <div className="text-lg">🥈</div>
-              <div className="font-semibold">2,000 RC</div>
-              <div className="text-gray-400">Gift Card</div>
+              <div className="font-semibold">30,000 RC</div>
+              <div className="text-gray-400">2nd Place</div>
             </div>
             <div className="bg-orange-600/20 rounded-lg p-2" data-testid="prize-third">
               <div className="text-lg">🥉</div>
-              <div className="font-semibold">1,000 RC</div>
-              <div className="text-gray-400">Gift Card</div>
+              <div className="font-semibold">15,000 RC</div>
+              <div className="text-gray-400">3rd Place</div>
             </div>
           </div>
         </CardContent>
@@ -170,7 +171,7 @@ export default function Leaderboard({ userId }: LeaderboardProps) {
           </h5>
           <ul className="text-xs text-purple-200 space-y-1">
             <li data-testid="tip-1">• Complete daily check-ins for streak bonuses</li>
-            <li data-testid="tip-2">• Refer friends for 1,500 RC each</li>
+            <li data-testid="tip-2">• Refer friends for 500 RC each</li>
             <li data-testid="tip-3">• Join our Telegram channels for bonus tasks</li>
             <li data-testid="tip-4">• Spin the wheel twice daily for maximum rewards</li>
           </ul>

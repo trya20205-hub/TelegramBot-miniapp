@@ -55,6 +55,7 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 - **No probability/reward chances sections** - Keep interface clean without showing odds
 - **No "possible rewards" sections** - Focus on direct wheel interaction only
 - **Confirmed RC Structure**: 0 RC (20%), 300 RC (35%), 500 RC (27%), 800 RC (10%), 1000 RC (5%), 1500 RC (3%)
+- **Monthly Referral Contest**: Minimum 20 successful referrals to qualify, rewards: 1st (50,000 RC), 2nd (30,000 RC), 3rd (15,000 RC)
 
 ## Recent Changes
 - Updated hosting plan to Render.com for 24/7 uptime
