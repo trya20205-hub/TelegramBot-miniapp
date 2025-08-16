@@ -8,12 +8,12 @@ interface WheelSegment {
 }
 
 const wheelSegments: WheelSegment[] = [
-  { color: '#FFD700', text: '1500', reward: 1500, probability: 0.05 },      // Gold - Jackpot (5%)
-  { color: '#FF6B35', text: '1000', reward: 1000, probability: 0.15 },      // Orange - High (15%)
-  { color: '#1A73E8', text: '500', reward: 500, probability: 0.20 },        // Blue - Medium (20%)
-  { color: '#42A5F5', text: '200', reward: 200, probability: 0.25 },        // Light Blue - Low-Medium (25%)
-  { color: '#90CAF9', text: '100', reward: 100, probability: 0.30 },        // Very Light Blue - Low (30%)
-  { color: '#E91E63', text: 'BONUS', reward: 0, probability: 0.05 }         // Pink - Bonus Spin (5%)
+  { color: '#FFD700', text: '1500', reward: 1500, probability: 0.03 },      // Gold - Jackpot (3%)
+  { color: '#FF6B35', text: '1000', reward: 1000, probability: 0.05 },      // Orange - High (5%)
+  { color: '#FF8C42', text: '800', reward: 800, probability: 0.10 },        // Orange-Red - Medium-High (10%)
+  { color: '#1A73E8', text: '500', reward: 500, probability: 0.27 },        // Blue - Medium (27%)
+  { color: '#42A5F5', text: '300', reward: 300, probability: 0.35 },        // Light Blue - Low-Medium (35%)
+  { color: '#90CAF9', text: '0', reward: 0, probability: 0.20 }             // Very Light Blue - No reward (20%)
 ];
 
 export function useWheel(canvasRef: React.RefObject<HTMLCanvasElement>) {
@@ -91,12 +91,10 @@ export function useWheel(canvasRef: React.RefObject<HTMLCanvasElement>) {
       ctx.strokeText(segment.text, radius * 0.7, -8);
       ctx.fillText(segment.text, radius * 0.7, -8);
       
-      // Draw "RC" label for coin rewards
-      if (segment.reward > 0) {
-        ctx.font = 'bold 12px Arial, sans-serif';
-        ctx.strokeText('RC', radius * 0.7, 8);
-        ctx.fillText('RC', radius * 0.7, 8);
-      }
+      // Draw "RC" label for all rewards (including 0)
+      ctx.font = 'bold 12px Arial, sans-serif';
+      ctx.strokeText('RC', radius * 0.7, 8);
+      ctx.fillText('RC', radius * 0.7, 8);
       
       ctx.restore();
     });
