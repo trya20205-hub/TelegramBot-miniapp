@@ -52,6 +52,8 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 - Mobile optimization essential
 - Clean interface without excessive sections
 - RC structure should be clearly visible in wheel interface
+- **No probability/reward chances sections** - Keep interface clean without showing odds
+- **No "possible rewards" sections** - Focus on direct wheel interaction only
 
 ## Recent Changes
 - Updated hosting plan to Render.com for 24/7 uptime

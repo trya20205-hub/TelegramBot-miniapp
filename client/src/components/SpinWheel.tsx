@@ -153,59 +153,6 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
         </CardContent>
       </Card>
 
-      {/* Reward Probability Legend */}
-      <Card className="glass-card border-white/10">
-        <CardContent className="p-4">
-          <h4 className="font-semibold text-white mb-3 text-center" data-testid="probability-title">
-            Reward Chances
-          </h4>
-          <div className="grid grid-cols-2 gap-3 text-sm">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#90CAF9' }}></div>
-                <span className="text-blue-300">100 RC</span>
-              </div>
-              <span className="text-gold font-bold">30%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#42A5F5' }}></div>
-                <span className="text-blue-300">200 RC</span>
-              </div>
-              <span className="text-gold font-bold">25%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#1A73E8' }}></div>
-                <span className="text-blue-300">500 RC</span>
-              </div>
-              <span className="text-gold font-bold">20%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#FF6B35' }}></div>
-                <span className="text-blue-300">1000 RC</span>
-              </div>
-              <span className="text-gold font-bold">15%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#FFD700' }}></div>
-                <span className="text-blue-300">1500 RC</span>
-              </div>
-              <span className="text-gold font-bold">5%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center">
-                <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: '#E91E63' }}></div>
-                <span className="text-blue-300">Bonus Spin</span>
-              </div>
-              <span className="text-gold font-bold">5%</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Spin Wheel */}
       <Card className="glass-card border-white/10">
         <CardContent className="p-6 text-center">
