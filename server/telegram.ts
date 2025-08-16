@@ -8,7 +8,9 @@ if (!BOT_TOKEN) {
   throw new Error('TELEGRAM_BOT_TOKEN or BOT_TOKEN environment variable is required');
 }
 
-export const bot = new TelegramBot(BOT_TOKEN, { polling: false });
+export const bot = new TelegramBot(BOT_TOKEN, { 
+  polling: process.env.NODE_ENV === 'development' 
+});
 
 // Generate unique referral code
 export function generateReferralCode(): string {
@@ -66,39 +68,41 @@ export async function verifyChannelMembership(telegramId: string, channelUsernam
   }
 }
 
-// Send welcome message
+// Send welcome message with mini app button
 export async function sendWelcomeMessage(telegramId: string, user: any) {
   const welcomeText = `
 🎉 Welcome to SpinNRewards! 🎉
 
 🎯 Spin the wheel daily to earn RC rewards
 📝 Complete tasks for extra coins
-👥 Invite friends to boost your earnings
+👥 Invite friends for bonus RC
+🎁 Redeem rewards for real prizes
 
-Your referral code: \`${user.referralCode}\`
+Current Balance: ${user.coins.toLocaleString()} RC
+Your Referral Code: ${user.referralCode}
 
-Start earning now in our mini app! 👇
-  `;
+Click "Play Now" below to start earning!`;
 
-  const keyboard = {
-    inline_keyboard: [
-      [
-        {
-          text: '🎮 Open Mini App',
-          web_app: { url: process.env.MINI_APP_URL || 'https://your-domain.com' }
-        }
-      ],
-      [
-        { text: '📊 Check Balance', callback_data: 'check_balance' },
-        { text: '🎁 Daily Bonus', callback_data: 'daily_bonus' }
-      ]
-    ]
-  };
+  const miniAppUrl = process.env.REPLIT_DOMAINS 
+    ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+    : 'https://your-replit-app.replit.app';
 
-  await bot.sendMessage(telegramId, welcomeText, {
-    parse_mode: 'Markdown',
-    reply_markup: keyboard
-  });
+  try {
+    await bot.sendMessage(telegramId, welcomeText, {
+      reply_markup: {
+        inline_keyboard: [[
+          {
+            text: "🎮 Play Now",
+            web_app: { url: miniAppUrl }
+          }
+        ]]
+      }
+    });
+  } catch (error) {
+    console.error('Error sending welcome message:', error);
+    // Fallback to simple text message
+    await bot.sendMessage(telegramId, welcomeText);
+  }
 }
 
 // Anti-fraud system
@@ -216,7 +220,33 @@ export async function initializeTelegramBot() {
           referralCode
         );
         
-        await sendWelcomeMessage(chatId, userRecord);
+        // Send welcome message with mini app button
+        const miniAppUrl = process.env.REPLIT_DOMAINS 
+          ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` 
+          : 'https://your-replit-app.replit.app';
+
+        const welcomeText = `🎉 Welcome to SpinNRewards! 🎉
+
+🎯 Spin the wheel daily to earn RC rewards
+📝 Complete tasks for extra coins  
+👥 Invite friends for bonus RC
+🎁 Redeem rewards for real prizes
+
+Current Balance: ${userRecord.coins.toLocaleString()} RC
+Your Referral Code: ${userRecord.referralCode}
+
+Click "Play Now" below to start earning!`;
+
+        await bot.sendMessage(chatId, welcomeText, {
+          reply_markup: {
+            inline_keyboard: [[
+              {
+                text: "🎮 Play Now",
+                web_app: { url: miniAppUrl }
+              }
+            ]]
+          }
+        });
       } catch (error) {
         console.error('Error in start command:', error);
         await bot.sendMessage(chatId, '❌ Something went wrong. Please try again later.');
@@ -341,7 +371,7 @@ Use /daily to claim your daily bonus!
             [
               {
                 text: '🎮 Open Mini App',
-                web_app: { url: process.env.MINI_APP_URL || 'https://your-domain.com' }
+                web_app: { url: process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'https://your-replit-app.replit.app' }
               }
             ]
           ]
@@ -439,7 +469,7 @@ Need help? Contact support in the Mini App! 🎮
           [
             {
               text: '🎮 Open Mini App',
-              web_app: { url: process.env.MINI_APP_URL || 'https://your-domain.com' }
+              web_app: { url: process.env.REPLIT_DOMAINS ? `https://${process.env.REPLIT_DOMAINS.split(',')[0]}` : 'https://your-replit-app.replit.app' }
             }
           ]
         ]

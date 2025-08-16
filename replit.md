@@ -79,6 +79,11 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 - Updated cryptocurrency options to USDT and TON only (removed Bitcoin/Ethereum)
 - Regional availability: UPI/Mobile recharge for India only, Gift Cards/Crypto globally
 - Fiat currency values shown only in redeem page, not home page
+- **Automatic Mini App Launch (Aug 16, 2025)**: Enhanced Telegram bot integration
+- /start command now automatically shows "Play Now" button that opens mini app
+- All bot commands redirect users to mini app for better experience
+- Webhook endpoints ready for production deployment
+- Development mode uses polling, production uses webhooks
 
 ## Next Steps
 1. ✓ Design improved wheel interface with clear RC rewards

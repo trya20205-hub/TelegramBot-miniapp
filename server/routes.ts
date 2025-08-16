@@ -41,6 +41,18 @@ const redemptionSchema = z.object({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+
+  // Telegram webhook endpoint for production
+  app.post("/api/telegram/webhook", async (req, res) => {
+    try {
+      const { bot } = await import("./telegram");
+      await bot.processUpdate(req.body);
+      res.sendStatus(200);
+    } catch (error) {
+      console.error("Webhook error:", error);
+      res.sendStatus(500);
+    }
+  });
   
   // Authentication and user management
   app.post("/api/auth/telegram", async (req, res) => {
