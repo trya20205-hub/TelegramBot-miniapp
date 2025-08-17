@@ -170,10 +170,10 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
                 <div className="relative">
                   {/* Glowing base */}
                   <div className="absolute inset-0 w-0 h-0 border-l-8 border-r-8 border-b-16 border-l-transparent border-r-transparent border-b-yellow-300 blur-sm animate-pulse"></div>
-                  {/* Main pointer - matches reference golden pointer */}
-                  <div className="w-0 h-0 border-l-6 border-r-6 border-b-12 border-l-transparent border-r-transparent border-b-yellow-500 drop-shadow-xl relative z-10"></div>
+                  {/* Main pointer */}
+                  <div className="w-0 h-0 border-l-8 border-r-8 border-b-16 border-l-transparent border-r-transparent border-b-yellow-400 drop-shadow-2xl relative z-10"></div>
                   {/* Diamond tip */}
-                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-yellow-400 rounded-full border-2 border-white shadow-lg"></div>
+                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-gradient-to-br from-yellow-200 via-yellow-300 to-orange-400 rounded-full border-2 border-white shadow-lg animate-pulse"></div>
                   {/* Inner sparkle */}
                   <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-white rounded-full animate-ping"></div>
                 </div>

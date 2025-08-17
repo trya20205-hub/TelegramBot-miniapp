@@ -8,16 +8,12 @@ interface WheelSegment {
 }
 
 const wheelSegments: WheelSegment[] = [
-  { color: '#FFD700', text: '1500', reward: 1500, probability: 0.03 },      // Gold - Jackpot (3%)
-  { color: '#2E86DE', text: '1000', reward: 1000, probability: 0.05 },      // Blue - High (5%)
-  { color: '#26D0CE', text: '800', reward: 800, probability: 0.10 },        // Light Blue - Medium-High (10%)
-  { color: '#A55EEA', text: '500', reward: 500, probability: 0.17 },        // Purple - Medium-Low (17%)
-  { color: '#FF69B4', text: '300', reward: 300, probability: 0.18 },        // Pink - Medium-Low (18%)
-  { color: '#FF4757', text: '0', reward: 0, probability: 0.08 },            // Red - Zero (8%)
-  { color: '#4169E1', text: '300', reward: 300, probability: 0.17 },        // Royal Blue - Medium-Low (17%)
-  { color: '#8A2BE2', text: '500', reward: 500, probability: 0.10 },        // Blue Violet - Medium (10%)
-  { color: '#00CED1', text: '800', reward: 800, probability: 0.07 },        // Dark Turquoise - High (7%)
-  { color: '#DC143C', text: '0', reward: 0, probability: 0.05 }             // Crimson - Zero (5%)
+  { color: '#FFD700', text: '1500', reward: 1500, probability: 0.03 },      // Brilliant Gold - Jackpot (3%)
+  { color: '#FF4757', text: '1000', reward: 1000, probability: 0.05 },      // Vibrant Red - High (5%)
+  { color: '#FF6B35', text: '800', reward: 800, probability: 0.10 },        // Orange Flame - Medium-High (10%)
+  { color: '#2E86DE', text: '500', reward: 500, probability: 0.27 },        // Electric Blue - Medium (27%)
+  { color: '#26D0CE', text: '300', reward: 300, probability: 0.35 },        // Turquoise - Low-Medium (35%)
+  { color: '#A55EEA', text: '0', reward: 0, probability: 0.20 }             // Purple - No reward (20%)
 ];
 
 // Helper functions for color manipulation
@@ -57,20 +53,13 @@ export function useWheel(canvasRef: React.RefObject<HTMLCanvasElement>) {
     // Clear canvas with enhanced gradient background
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // Draw premium outer ring (blue border like in the reference)
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius + 15, 0, 2 * Math.PI);
-    const outerRing = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    outerRing.addColorStop(0, '#1E3A8A');
-    outerRing.addColorStop(1, '#3B82F6');
-    ctx.fillStyle = outerRing;
-    ctx.fill();
-
-    // Inner golden ring
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius + 8, 0, 2 * Math.PI);
-    ctx.fillStyle = '#FFD700';
-    ctx.fill();
+    // Draw animated outer glow effect
+    const outerGlow = ctx.createRadialGradient(centerX, centerY, radius - 30, centerX, centerY, radius + 20);
+    outerGlow.addColorStop(0, 'rgba(255, 215, 0, 0.15)');
+    outerGlow.addColorStop(0.5, 'rgba(46, 134, 222, 0.2)');
+    outerGlow.addColorStop(1, 'rgba(165, 94, 234, 0.25)');
+    ctx.fillStyle = outerGlow;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Draw segments
     const segmentAngle = (2 * Math.PI) / wheelSegments.length;
@@ -79,72 +68,124 @@ export function useWheel(canvasRef: React.RefObject<HTMLCanvasElement>) {
       const startAngle = index * segmentAngle + currentRotation.current;
       const endAngle = startAngle + segmentAngle;
 
-      // Create alternating pattern: colored segments and white segments
-      const isColoredSegment = index % 2 === 0;
-      
+      // Draw segment with enhanced 3D gradient
+      const segmentGradient = ctx.createRadialGradient(centerX, centerY, 20, centerX, centerY, radius);
+      segmentGradient.addColorStop(0, lightenColor(segment.color, 30));
+      segmentGradient.addColorStop(0.7, segment.color);
+      segmentGradient.addColorStop(1, darkenColor(segment.color, 20));
+
       ctx.beginPath();
       ctx.moveTo(centerX, centerY);
       ctx.arc(centerX, centerY, radius, startAngle, endAngle);
       ctx.closePath();
-      
-      if (isColoredSegment) {
-        // Colored segments with gradient
-        const segmentGradient = ctx.createRadialGradient(centerX, centerY, 30, centerX, centerY, radius);
-        segmentGradient.addColorStop(0, lightenColor(segment.color, 20));
-        segmentGradient.addColorStop(1, segment.color);
-        ctx.fillStyle = segmentGradient;
-      } else {
-        // White segments with subtle gradient
-        const whiteGradient = ctx.createRadialGradient(centerX, centerY, 30, centerX, centerY, radius);
-        whiteGradient.addColorStop(0, '#FFFFFF');
-        whiteGradient.addColorStop(1, '#F8F9FA');
-        ctx.fillStyle = whiteGradient;
-      }
+      ctx.fillStyle = segmentGradient;
       ctx.fill();
       
-      // Clean white borders between segments
+      // Enhanced 3D border effect
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 4;
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+      ctx.shadowBlur = 3;
+      ctx.shadowOffsetX = 1;
+      ctx.shadowOffsetY = 1;
+      ctx.stroke();
+      ctx.shadowColor = 'transparent';
+
+      // Add multiple highlight layers for 3D effect
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius - 8, startAngle, endAngle);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+      ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Draw text matching the reference design
+      ctx.beginPath();
+      ctx.moveTo(centerX, centerY);
+      ctx.arc(centerX, centerY, radius - 15, startAngle, endAngle);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // Draw enhanced reward text with glow effect
       ctx.save();
       ctx.translate(centerX, centerY);
       ctx.rotate(startAngle + segmentAngle / 2);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const textColor = isColoredSegment ? '#ffffff' : segment.color;
       
-      // Draw reward number
-      ctx.font = 'bold 24px "Arial Black", Arial, sans-serif';
-      ctx.fillStyle = textColor;
-      ctx.strokeStyle = isColoredSegment ? 'rgba(0, 0, 0, 0.3)' : 'rgba(255, 255, 255, 0.8)';
-      ctx.lineWidth = 2;
+      // Create text glow effect
+      ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+      ctx.shadowBlur = 8;
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 5;
+      ctx.font = 'bold 20px "Arial Black", Arial, sans-serif';
       
-      if (segment.reward === 0) {
-        ctx.strokeText('ZERO', radius * 0.65, 0);
-        ctx.fillText('ZERO', radius * 0.65, 0);
-      } else {
-        ctx.strokeText(segment.text, radius * 0.65, -5);
-        ctx.fillText(segment.text, radius * 0.65, -5);
-        
-        // Draw "RC" label
-        ctx.font = 'bold 16px "Arial Black", Arial, sans-serif';
-        ctx.strokeText('RC', radius * 0.65, 12);
-        ctx.fillText('RC', radius * 0.65, 12);
-      }
+      // Draw reward number with enhanced styling
+      ctx.strokeText(segment.text, radius * 0.7, -8);
+      ctx.fillText(segment.text, radius * 0.7, -8);
+      
+      // Draw "RC" label with golden color for rewards
+      ctx.font = 'bold 14px "Arial Black", Arial, sans-serif';
+      ctx.fillStyle = segment.reward > 0 ? '#FFD700' : '#ffffff';
+      ctx.strokeText('RC', radius * 0.7, 10);
+      ctx.fillText('RC', radius * 0.7, 10);
+      
+      ctx.shadowColor = 'transparent';
       
       ctx.restore();
     });
 
-    // Draw center hub matching reference design - simple blue circle
+    // Draw enhanced center hub with 3D effect
+    const centerGradient = ctx.createRadialGradient(centerX, centerY, 0, centerX, centerY, 30);
+    centerGradient.addColorStop(0, '#FFD700');
+    centerGradient.addColorStop(0.3, '#FF6B35');
+    centerGradient.addColorStop(0.7, '#2E86DE');
+    centerGradient.addColorStop(1, '#1A73E8');
+    
+    // Outer ring
     ctx.beginPath();
-    ctx.arc(centerX, centerY, 20, 0, 2 * Math.PI);
-    ctx.fillStyle = '#3B82F6';
+    ctx.arc(centerX, centerY, 30, 0, 2 * Math.PI);
+    ctx.fillStyle = centerGradient;
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 5;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.4)';
+    ctx.shadowBlur = 6;
+    ctx.shadowOffsetX = 2;
+    ctx.shadowOffsetY = 2;
     ctx.stroke();
+    ctx.shadowColor = 'transparent';
+
+    // Inner ring
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 22, 0, 2 * Math.PI);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Center highlight with animated shimmer effect
+    ctx.beginPath();
+    ctx.arc(centerX - 6, centerY - 6, 10, 0, 2 * Math.PI);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.fill();
+
+    // Center crystal effect
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 8, 0, 2 * Math.PI);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.fill();
+    
+    // Ultra-bright center dot
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, 3, 0, 2 * Math.PI);
+    ctx.fillStyle = '#ffffff';
+    ctx.shadowColor = '#FFD700';
+    ctx.shadowBlur = 4;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
   }, [canvasRef]);
 
   const spinWheel = useCallback((onComplete: () => void) => {
