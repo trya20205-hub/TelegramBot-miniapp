@@ -1481,5 +1481,233 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // SOCIAL FEATURES API ROUTES
+  // ==========================
+
+  // Leaderboard endpoints
+  app.get('/api/leaderboard/:period?', async (req, res) => {
+    try {
+      const { period = 'all-time' } = req.params;
+      
+      // Return mock leaderboard data based on period
+      const mockData = [
+        { id: '1', username: 'CryptoKing', coins: 125000, rank: 1, tasksCompleted: 89, referrals: 25, streak: 45, weeklyEarnings: 8500 },
+        { id: '2', username: 'TaskMaster', coins: 98500, rank: 2, tasksCompleted: 76, referrals: 18, streak: 32, weeklyEarnings: 7200 },
+        { id: '3', username: 'SpinWinner', coins: 87300, rank: 3, tasksCompleted: 65, referrals: 22, streak: 28, weeklyEarnings: 6800 },
+        { id: '4', username: 'RewardHunter', coins: 76800, rank: 4, tasksCompleted: 58, referrals: 15, streak: 21, weeklyEarnings: 5900 },
+        { id: '5', username: 'CoinCollector', coins: 65200, rank: 5, tasksCompleted: 52, referrals: 12, streak: 18, weeklyEarnings: 5200 }
+      ];
+      
+      res.json(mockData);
+    } catch (error) {
+      console.error('Error fetching leaderboard:', error);
+      res.status(500).json({ error: 'Failed to fetch leaderboard' });
+    }
+  });
+
+  app.get('/api/leaderboard/user/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      // Return mock user rank data
+      res.json({
+        id: userId,
+        username: 'DemoUser',
+        coins: 12450,
+        rank: 247,
+        tasksCompleted: 28,
+        referrals: 5,
+        streak: 12,
+        weeklyEarnings: 2100
+      });
+    } catch (error) {
+      console.error('Error fetching user rank:', error);
+      res.status(500).json({ error: 'Failed to fetch user rank' });
+    }
+  });
+
+  // Community endpoints
+  app.get('/api/community/posts', async (req, res) => {
+    try {
+      // Return mock community posts
+      res.json([
+        {
+          id: '1',
+          userId: 'user1',
+          username: 'TaskMaster',
+          title: 'Best strategies for maximizing daily earnings',
+          content: 'I\'ve found that completing tasks early in the morning gives better rewards. Also, make sure to check for new sponsored tasks throughout the day!',
+          postType: 'tip',
+          likes: 24,
+          replies: 8,
+          createdAt: '2025-08-17T10:30:00Z',
+          isLiked: false
+        },
+        {
+          id: '2',
+          userId: 'user2',
+          username: 'SpinWinner',
+          title: 'Just hit 50,000 RC milestone! 🎉',
+          content: 'Finally reached 50k RC after 3 months! Special thanks to everyone who used my referral code. The key is consistency and never missing daily check-ins.',
+          postType: 'achievement',
+          likes: 42,
+          replies: 15,
+          createdAt: '2025-08-17T08:15:00Z',
+          isLiked: true
+        }
+      ]);
+    } catch (error) {
+      console.error('Error fetching community posts:', error);
+      res.status(500).json({ error: 'Failed to fetch community posts' });
+    }
+  });
+
+  app.post('/api/community/posts', async (req, res) => {
+    try {
+      const { title, content, postType, userId, username } = req.body;
+      
+      // Create new post (mock implementation)
+      const newPost = {
+        id: Date.now().toString(),
+        userId,
+        username,
+        title,
+        content,
+        postType,
+        likes: 0,
+        replies: 0,
+        createdAt: new Date().toISOString(),
+        isLiked: false
+      };
+      
+      res.status(201).json(newPost);
+    } catch (error) {
+      console.error('Error creating community post:', error);
+      res.status(500).json({ error: 'Failed to create post' });
+    }
+  });
+
+  app.post('/api/community/posts/:postId/like', async (req, res) => {
+    try {
+      const { postId } = req.params;
+      const { userId } = req.body;
+      
+      // Toggle like (mock implementation)
+      res.json({ success: true, liked: true });
+    } catch (error) {
+      console.error('Error liking post:', error);
+      res.status(500).json({ error: 'Failed to like post' });
+    }
+  });
+
+  app.get('/api/community/posts/:postId/replies', async (req, res) => {
+    try {
+      const { postId } = req.params;
+      
+      // Return mock replies
+      res.json([
+        {
+          id: '1',
+          postId,
+          userId: 'user3',
+          username: 'Helper1',
+          content: 'Great tip! This really works.',
+          createdAt: '2025-08-17T11:00:00Z'
+        },
+        {
+          id: '2',
+          postId,
+          userId: 'user4',
+          username: 'User456',
+          content: 'Thanks for sharing this strategy!',
+          createdAt: '2025-08-17T11:15:00Z'
+        }
+      ]);
+    } catch (error) {
+      console.error('Error fetching post replies:', error);
+      res.status(500).json({ error: 'Failed to fetch replies' });
+    }
+  });
+
+  app.post('/api/community/posts/:postId/replies', async (req, res) => {
+    try {
+      const { postId } = req.params;
+      const { content, userId, username } = req.body;
+      
+      // Create new reply (mock implementation)
+      const newReply = {
+        id: Date.now().toString(),
+        postId,
+        userId,
+        username,
+        content,
+        createdAt: new Date().toISOString()
+      };
+      
+      res.status(201).json(newReply);
+    } catch (error) {
+      console.error('Error creating reply:', error);
+      res.status(500).json({ error: 'Failed to create reply' });
+    }
+  });
+
+  // Achievements endpoints
+  app.get('/api/achievements/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      // Return mock achievements data
+      res.json([
+        {
+          id: '1',
+          title: 'First Steps',
+          description: 'Complete your first task',
+          category: 'earning',
+          difficulty: 'bronze',
+          requirement: 1,
+          progress: 1,
+          reward: 100,
+          isUnlocked: true,
+          unlockedAt: '2025-08-15T10:00:00Z',
+          icon: '🎯'
+        },
+        {
+          id: '2',
+          title: 'Task Master',
+          description: 'Complete 50 tasks',
+          category: 'earning',
+          difficulty: 'silver',
+          requirement: 50,
+          progress: 32,
+          reward: 500,
+          isUnlocked: false,
+          icon: '🏆'
+        }
+      ]);
+    } catch (error) {
+      console.error('Error fetching achievements:', error);
+      res.status(500).json({ error: 'Failed to fetch achievements' });
+    }
+  });
+
+  app.get('/api/users/:userId/stats', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      // Return mock user stats
+      res.json({
+        totalAchievements: 8,
+        unlockedAchievements: 3,
+        totalRewards: 1500,
+        currentStreak: 12,
+        tasksCompleted: 28,
+        referralCount: 5
+      });
+    } catch (error) {
+      console.error('Error fetching user stats:', error);
+      res.status(500).json({ error: 'Failed to fetch user stats' });
+    }
+  });
+
   return httpServer;
 }
