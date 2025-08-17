@@ -13,6 +13,7 @@ import {
   Gift
 } from 'lucide-react';
 
+
 interface NavItem {
   href: string;
   label: string;
@@ -20,68 +21,68 @@ interface NavItem {
   description: string;
 }
 
-const navigation: NavItem[] = [
-  {
-    href: '/',
-    label: 'Home',
-    icon: Home,
-    description: 'Dashboard and daily activities'
-  },
-  {
-    href: '/leaderboard',
-    label: 'Leaderboard',
-    icon: Trophy,
-    description: 'Rankings and competitions'
-  },
-  {
-    href: '/community',
-    label: 'Community',
-    icon: MessageSquare,
-    description: 'Posts, tips, and discussions'
-  },
-  {
-    href: '/achievements',
-    label: 'Achievements',
-    icon: Target,
-    description: 'Progress and rewards'
-  },
-  {
-    href: '/redeem',
-    label: 'Redeem',
-    icon: Gift,
-    description: 'Exchange RC for rewards'
-  },
-  {
-    href: '/brand-portal',
-    label: 'Brand Portal',
-    icon: Building2,
-    description: 'Sponsored task marketplace'
-  }
-];
-
-const adminNavigation: NavItem[] = [
-  {
-    href: '/admin',
-    label: 'Admin Panel',
-    icon: Settings,
-    description: 'Task management'
-  },
-  {
-    href: '/analytics-dashboard',
-    label: 'Analytics',
-    icon: BarChart3,
-    description: 'Platform insights'
-  },
-  {
-    href: '/fraud-admin',
-    label: 'Fraud Detection',
-    icon: Shield,
-    description: 'Security monitoring'
-  }
-];
-
 export default function Navigation() {
   const [location] = useLocation();
+
+  const navigation: NavItem[] = [
+    {
+      href: '/',
+      label: 'Home',
+      icon: Home,
+      description: 'Dashboard and daily activities'
+    },
+    {
+      href: '/leaderboard',
+      label: 'Leaderboard',
+      icon: Trophy,
+      description: 'Rankings and competitions'
+    },
+    {
+      href: '/community',
+      label: 'Community',
+      icon: MessageSquare,
+      description: 'Posts, tips, and discussions'
+    },
+    {
+      href: '/achievements',
+      label: 'Achievements',
+      icon: Target,
+      description: 'Progress and rewards'
+    },
+    {
+      href: '/redeem',
+      label: 'Redeem',
+      icon: Gift,
+      description: 'Exchange RC for rewards'
+    },
+    {
+      href: '/brand-portal',
+      label: 'Brand Portal',
+      icon: Building2,
+      description: 'Sponsored task marketplace'
+    }
+  ];
+
+  const adminNavigation: NavItem[] = [
+    {
+      href: '/admin',
+      label: 'Admin Panel',
+      icon: Settings,
+      description: 'Task management'
+    },
+    {
+      href: '/analytics-dashboard',
+      label: 'Analytics',
+      icon: BarChart3,
+      description: 'Platform insights'
+    },
+    {
+      href: '/fraud-admin',
+      label: 'Fraud Detection',
+      icon: Shield,
+      description: 'Security monitoring'
+    }
+  ];
 
   return (
     <div className="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 h-screen overflow-y-auto">
@@ -159,7 +160,7 @@ export default function Navigation() {
         </nav>
 
         {/* User Stats Widget */}
-        <div className="mt-8 p-4 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-lg border">
+        <div className="mt-4 p-4 bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-900/20 dark:to-blue-900/20 rounded-lg border">
           <div className="flex items-center gap-2 mb-2">
             <Users className="w-4 h-4 text-green-600" />
             <span className="text-sm font-medium text-black dark:text-white">Your Progress</span>

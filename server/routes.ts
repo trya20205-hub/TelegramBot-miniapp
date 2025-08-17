@@ -1481,6 +1481,197 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // MACHINE LEARNING API ROUTES
+  // ============================
+
+  // ML-powered fraud analysis
+  app.post('/api/ml/fraud-analysis', async (req, res) => {
+    try {
+      const { userId, actionData } = req.body;
+      
+      // Simulate ML fraud analysis
+      const fraudScore = {
+        riskLevel: actionData.rapidActions > 10 ? 'high' : 'low',
+        score: Math.min((actionData.rapidActions || 0) * 5, 100),
+        factors: actionData.rapidActions > 10 ? ['Suspicious rapid action pattern'] : [],
+        confidence: 0.85
+      };
+      
+      res.json(fraudScore);
+    } catch (error) {
+      console.error('Error in ML fraud analysis:', error);
+      res.status(500).json({ error: 'Failed to analyze fraud risk' });
+    }
+  });
+
+  // ML-powered task recommendations
+  app.get('/api/ml/recommendations/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      // Simulate personalized task recommendations
+      const recommendations = [
+        {
+          taskId: 'task-1',
+          title: 'Complete Social Media Survey',
+          rewardCoins: 300,
+          estimatedCompletion: 180,
+          confidenceScore: 0.9,
+          reason: 'High reward opportunity'
+        },
+        {
+          taskId: 'task-2',
+          title: 'Watch Product Demo Video',
+          rewardCoins: 150,
+          estimatedCompletion: 120,
+          confidenceScore: 0.7,
+          reason: 'Matches your interests'
+        }
+      ];
+      
+      res.json(recommendations);
+    } catch (error) {
+      console.error('Error generating recommendations:', error);
+      res.status(500).json({ error: 'Failed to generate recommendations' });
+    }
+  });
+
+  // ML-powered reward optimization
+  app.post('/api/ml/optimize-reward', async (req, res) => {
+    try {
+      const { userId, baseReward, actionType } = req.body;
+      
+      // Simulate reward optimization
+      let multiplier = 1.0;
+      
+      // New users get bonus
+      if (actionType === 'first_task') {
+        multiplier = 1.5;
+      }
+      
+      // Peak hours get slight bonus
+      const currentHour = new Date().getHours();
+      if (currentHour >= 18 && currentHour <= 22) {
+        multiplier += 0.1;
+      }
+      
+      const optimizedReward = Math.round(baseReward * multiplier);
+      
+      res.json({
+        originalReward: baseReward,
+        optimizedReward,
+        multiplier,
+        factors: multiplier > 1 ? ['User engagement bonus', 'Peak time bonus'] : []
+      });
+    } catch (error) {
+      console.error('Error optimizing reward:', error);
+      res.status(500).json({ error: 'Failed to optimize reward' });
+    }
+  });
+
+  // User engagement prediction
+  app.get('/api/ml/engagement/:userId', async (req, res) => {
+    try {
+      const { userId } = req.params;
+      
+      // Simulate engagement prediction
+      const prediction = {
+        retentionProbability: 0.75,
+        churnRisk: 0.25,
+        optimalNotificationTime: '19:00',
+        recommendedActions: ['Send personalized tasks', 'Offer streak bonus']
+      };
+      
+      res.json(prediction);
+    } catch (error) {
+      console.error('Error predicting engagement:', error);
+      res.status(500).json({ error: 'Failed to predict engagement' });
+    }
+  });
+
+  // LOCALIZATION API ROUTES
+  // ========================
+
+  // Get localization data
+  app.get('/api/localization/:language?', async (req, res) => {
+    try {
+      const { language = 'en' } = req.params;
+      const { country } = req.query;
+      
+      // Currency rates (to INR)
+      const currencyRates = {
+        'IN': { code: 'INR', symbol: '₹', rate: 1.0 },
+        'US': { code: 'USD', symbol: '$', rate: 0.012 },
+        'GB': { code: 'GBP', symbol: '£', rate: 0.0095 },
+        'default': { code: 'USD', symbol: '$', rate: 0.012 }
+      };
+      
+      const currency = currencyRates[country as string] || currencyRates['default'];
+      
+      // Basic translations
+      const translations = {
+        en: {
+          'nav.home': 'Home',
+          'nav.leaderboard': 'Leaderboard',
+          'nav.community': 'Community',
+          'nav.achievements': 'Achievements',
+          'common.loading': 'Loading...',
+          'common.success': 'Success',
+          'notification.reward_earned': 'You earned {amount} RC!'
+        },
+        hi: {
+          'nav.home': 'होम',
+          'nav.leaderboard': 'लीडरबोर्ड',
+          'nav.community': 'समुदाय',
+          'nav.achievements': 'उपलब्धियां',
+          'common.loading': 'लोड हो रहा है...',
+          'common.success': 'सफलता',
+          'notification.reward_earned': 'आपने {amount} RC अर्जित किया!'
+        }
+      };
+      
+      res.json({
+        language,
+        translations: translations[language as keyof typeof translations] || translations.en,
+        currency,
+        dateFormat: language === 'hi' ? 'DD/MM/YYYY' : 'MM/DD/YYYY'
+      });
+    } catch (error) {
+      console.error('Error getting localization data:', error);
+      res.status(500).json({ error: 'Failed to get localization data' });
+    }
+  });
+
+  // Convert RC to currency
+  app.post('/api/localization/convert', async (req, res) => {
+    try {
+      const { rcAmount, targetCurrency = 'USD' } = req.body;
+      
+      const rates = {
+        'INR': 1.0,
+        'USD': 0.012,
+        'GBP': 0.0095,
+        'AUD': 0.018,
+        'CAD': 0.016,
+        'SGD': 0.016
+      };
+      
+      const inrValue = rcAmount / 100; // 100 RC = 1 INR
+      const rate = rates[targetCurrency as keyof typeof rates] || rates['USD'];
+      const convertedAmount = inrValue * rate;
+      
+      res.json({
+        rcAmount,
+        targetCurrency,
+        convertedAmount: Math.round(convertedAmount * 100) / 100,
+        rate
+      });
+    } catch (error) {
+      console.error('Error converting currency:', error);
+      res.status(500).json({ error: 'Failed to convert currency' });
+    }
+  });
+
   // SOCIAL FEATURES API ROUTES
   // ==========================
 
