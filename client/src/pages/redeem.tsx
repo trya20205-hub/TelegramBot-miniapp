@@ -201,10 +201,10 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
           <div className="text-4xl font-bold text-gold mb-2" data-testid="user-balance">
             {userBalance?.balance.toLocaleString() || 0} RC
           </div>
-          <div className="text-blue-300">
+          <div className="text-black dark:text-blue-300">
             ≈ {currency.symbol}{(((userBalance?.balance || 0) / 100) * currency.rate).toFixed(2)} {currency.code}
           </div>
-          <div className="text-sm text-blue-300 mt-2">
+          <div className="text-sm text-black dark:text-blue-300 mt-2">
             Welcome, {userBalance?.username || 'User'}!
           </div>
         </CardContent>
@@ -254,16 +254,16 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-blue-300 text-sm">{option.description}</p>
+                  <p className="text-black dark:text-blue-300 text-sm">{option.description}</p>
                   
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-400">Minimum:</span>
-                      <span className="text-white">{currency.symbol}{option.minAmount}</span>
+                      <span className="text-black dark:text-gray-400">Minimum:</span>
+                      <span className="text-black dark:text-white">{currency.symbol}{option.minAmount}</span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-gray-400">Required RC:</span>
-                      <span className="text-white">{option.minCoins.toLocaleString()}</span>
+                      <span className="text-black dark:text-gray-400">Required RC:</span>
+                      <span className="text-black dark:text-white">{option.minCoins.toLocaleString()}</span>
                     </div>
                   </div>
 
@@ -296,7 +296,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
               <h3 className="text-lg font-semibold text-green-400">
                 Ready to Redeem via {redemptionOptions.find(o => o.id === selectedMethod)?.title}?
               </h3>
-              <p className="text-blue-300 text-sm">
+              <p className="text-black dark:text-blue-300 text-sm">
                 You'll be redirected to a Google Form to complete your redemption request.
                 Our team will process it within 12-48 hours.
               </p>
@@ -320,7 +320,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       <Card className="glass-card border-white/10 bg-gray-900/20">
         <CardContent className="p-4">
           <h3 className="font-semibold text-white mb-3">Processing Information</h3>
-          <div className="space-y-2 text-sm text-blue-300">
+          <div className="space-y-2 text-sm text-black dark:text-blue-300">
             <div className="flex justify-between">
               <span>Mobile/UPI Recharge:</span>
               <span>12-24 hours</span>
