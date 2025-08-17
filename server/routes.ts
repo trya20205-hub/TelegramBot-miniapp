@@ -32,6 +32,13 @@ import { fraudDetectionService } from "./fraud-detection";
 import { taskVerificationService } from "./task-verification";
 import { analyticsService } from "./analytics";
 import { cacheService } from "./cache";
+import { brandService } from './brandService';
+import { 
+  insertBrandSchema, 
+  insertCampaignSchema, 
+  insertSponsoredTaskSchema,
+  type Brand 
+} from '@shared/schema';
 import { z } from "zod";
 
 const authSchema = z.object({
@@ -1309,6 +1316,168 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Cache clear error:", error);
       res.status(500).json({ error: "Failed to clear cache" });
+    }
+  });
+
+  // SPONSORED TASK MARKETPLACE API ROUTES
+  // =====================================
+
+  // Brand Registration and Authentication
+  app.post('/api/brands/register', async (req, res) => {
+    try {
+      const brandData = insertBrandSchema.parse(req.body);
+      const existingBrand = await brandService.getBrandByEmail(brandData.businessEmail);
+      
+      if (existingBrand) {
+        return res.status(400).json({ error: 'Brand with this email already exists' });
+      }
+
+      const brand = await brandService.createBrand(brandData);
+      res.status(201).json(brand);
+    } catch (error) {
+      console.error('Error registering brand:', error);
+      res.status(400).json({ error: 'Failed to register brand' });
+    }
+  });
+
+  app.get('/api/brands/profile', async (req, res) => {
+    try {
+      // For demo purposes, return a mock brand - in production this would be authenticated
+      const mockBrandId = 'demo-brand-id';
+      let brand = await brandService.getBrand(mockBrandId);
+      
+      // Create demo brand if it doesn't exist
+      if (!brand) {
+        brand = await brandService.createBrand({
+          companyName: 'Demo Brand Corp',
+          businessEmail: 'demo@brand.com',
+          contactPerson: 'John Smith',
+          phone: '+1234567890',
+          website: 'https://demobrand.com',
+          industry: 'Technology',
+          companySize: 'medium',
+          description: 'A demo brand for testing the sponsored task marketplace',
+          isVerified: true,
+          verificationStatus: 'approved',
+          accountBalance: 500000, // ₹5000 in cents
+          creditLimit: 1000000, // ₹10000 in cents
+          tier: 'premium'
+        });
+      }
+      
+      res.json(brand);
+    } catch (error) {
+      console.error('Error fetching brand profile:', error);
+      res.status(500).json({ error: 'Failed to fetch brand profile' });
+    }
+  });
+
+  // Campaign Management
+  app.post('/api/brands/campaigns', async (req, res) => {
+    try {
+      const campaignData = insertCampaignSchema.parse(req.body);
+      const mockBrandId = 'demo-brand-id';
+      
+      const campaign = await brandService.createCampaign(mockBrandId, {
+        ...campaignData,
+        startDate: campaignData.startDate ? new Date(campaignData.startDate) : undefined,
+        endDate: campaignData.endDate ? new Date(campaignData.endDate) : undefined,
+      });
+      
+      res.status(201).json(campaign);
+    } catch (error) {
+      console.error('Error creating campaign:', error);
+      res.status(400).json({ error: 'Failed to create campaign' });
+    }
+  });
+
+  app.get('/api/brands/campaigns', async (req, res) => {
+    try {
+      const mockBrandId = 'demo-brand-id';
+      const campaigns = await brandService.getBrandCampaigns(mockBrandId);
+      res.json(campaigns);
+    } catch (error) {
+      console.error('Error fetching campaigns:', error);
+      res.status(500).json({ error: 'Failed to fetch campaigns' });
+    }
+  });
+
+  app.get('/api/brands/campaigns/:campaignId', async (req, res) => {
+    try {
+      const { campaignId } = req.params;
+      const campaign = await brandService.getCampaign(campaignId);
+      
+      if (!campaign) {
+        return res.status(404).json({ error: 'Campaign not found' });
+      }
+      
+      res.json(campaign);
+    } catch (error) {
+      console.error('Error fetching campaign:', error);
+      res.status(500).json({ error: 'Failed to fetch campaign' });
+    }
+  });
+
+  // Analytics for Brands
+  app.get('/api/brands/analytics', async (req, res) => {
+    try {
+      const mockBrandId = 'demo-brand-id';
+      const analytics = await brandService.getBrandAnalytics(mockBrandId);
+      
+      // Return mock analytics for demo
+      res.json({
+        overallMetrics: {
+          totalCampaigns: 5,
+          activeCampaigns: 3,
+          totalSpent: 250000, // ₹2500 in cents
+          totalCompletions: 1250
+        },
+        campaignPerformance: [
+          {
+            campaignId: 'campaign-1',
+            totalImpressions: 5000,
+            totalClicks: 750,
+            totalCompletions: 300,
+            totalSpend: 150000
+          }
+        ]
+      });
+    } catch (error) {
+      console.error('Error fetching brand analytics:', error);
+      res.status(500).json({ error: 'Failed to fetch brand analytics' });
+    }
+  });
+
+  // User-facing sponsored tasks (for regular users to complete)
+  app.get('/api/sponsored-tasks', async (req, res) => {
+    try {
+      // Return demo sponsored tasks
+      res.json([
+        {
+          id: 'sponsored-task-1',
+          title: 'Follow Our Instagram Page',
+          description: 'Follow @demobrand on Instagram and like our latest post',
+          taskType: 'social_follow',
+          platform: 'instagram',
+          targetUrl: 'https://instagram.com/demobrand',
+          rewardCoins: 500,
+          timeToComplete: 300,
+          difficultyLevel: 'easy',
+          imageUrl: null,
+          isActive: true,
+          campaign: {
+            id: 'campaign-1',
+            name: 'Instagram Growth Campaign',
+            brand: {
+              companyName: 'Demo Brand Corp',
+              logoUrl: null
+            }
+          }
+        }
+      ]);
+    } catch (error) {
+      console.error('Error fetching sponsored tasks:', error);
+      res.status(500).json({ error: 'Failed to fetch sponsored tasks' });
     }
   });
 

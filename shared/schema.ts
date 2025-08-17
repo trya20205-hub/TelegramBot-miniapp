@@ -417,6 +417,201 @@ export const insertRedemptionAuditSchema = createInsertSchema(redemptionAudit).o
 export type RedemptionAudit = typeof redemptionAudit.$inferSelect;
 export type InsertRedemptionAudit = z.infer<typeof insertRedemptionAuditSchema>;
 
+// SPONSORED TASK MARKETPLACE SCHEMA
+// ================================
+
+// Brand Management for Sponsored Task Marketplace
+export const brands = pgTable("brands", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  companyName: varchar("company_name").notNull(),
+  businessEmail: varchar("business_email").notNull().unique(),
+  contactPerson: varchar("contact_person").notNull(),
+  phone: varchar("phone"),
+  website: varchar("website"),
+  industry: varchar("industry"),
+  companySize: varchar("company_size"), // startup, small, medium, large, enterprise
+  logoUrl: varchar("logo_url"),
+  description: text("description"),
+  
+  // Verification and Status
+  isVerified: boolean("is_verified").default(false),
+  verificationStatus: varchar("verification_status").default("pending"), // pending, approved, rejected
+  verificationNotes: text("verification_notes"),
+  
+  // Billing and Limits
+  accountBalance: integer("account_balance").default(0), // in cents
+  creditLimit: integer("credit_limit").default(0),
+  totalSpent: integer("total_spent").default(0),
+  
+  // Access and Permissions
+  isActive: boolean("is_active").default(true),
+  tier: varchar("tier").default("basic"), // basic, premium, enterprise
+  
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const brandUsers = pgTable("brand_users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandId: varchar("brand_id").notNull().references(() => brands.id),
+  email: varchar("email").notNull(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  role: varchar("role").default("admin"), // admin, manager, viewer
+  isActive: boolean("is_active").default(true),
+  lastLoginAt: timestamp("last_login_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Sponsored Campaigns and Tasks
+export const campaigns = pgTable("campaigns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandId: varchar("brand_id").notNull().references(() => brands.id),
+  name: varchar("name").notNull(),
+  description: text("description"),
+  
+  // Campaign Settings
+  budget: integer("budget").notNull(), // Total budget in cents
+  spentAmount: integer("spent_amount").default(0),
+  costPerCompletion: integer("cost_per_completion").notNull(), // Price per task completion
+  
+  // Targeting
+  targetAudience: jsonb("target_audience").default({}), // demographics, interests, etc.
+  maxCompletions: integer("max_completions"), // Total completions allowed
+  maxCompletionsPerUser: integer("max_completions_per_user").default(1),
+  
+  // Timing
+  startDate: timestamp("start_date"),
+  endDate: timestamp("end_date"),
+  
+  // Status and Approval
+  status: varchar("status").default("draft"), // draft, pending_approval, active, paused, completed, cancelled
+  approvalStatus: varchar("approval_status").default("pending"), // pending, approved, rejected
+  approvalNotes: text("approval_notes"),
+  
+  // Performance Tracking
+  totalCompletions: integer("total_completions").default(0),
+  totalViews: integer("total_views").default(0),
+  conversionRate: decimal("conversion_rate", { precision: 5, scale: 2 }).default("0.00"),
+  
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const sponsoredTasks = pgTable("sponsored_tasks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+  
+  // Task Details (extending regular tasks for sponsored content)
+  title: varchar("title").notNull(),
+  description: text("description").notNull(),
+  instructions: text("instructions"),
+  
+  // Task Type and Requirements
+  taskType: varchar("task_type").notNull(), // social_follow, app_download, survey, website_visit, video_watch
+  platform: varchar("platform"), // instagram, youtube, telegram, website, etc.
+  targetUrl: varchar("target_url"),
+  
+  // Verification Requirements
+  verificationMethod: varchar("verification_method").notNull(), // automatic, screenshot, manual_review
+  verificationData: jsonb("verification_data").default({}),
+  
+  // Rewards and Completion
+  rewardCoins: integer("reward_coins").notNull(),
+  timeToComplete: integer("time_to_complete"), // in seconds
+  difficultyLevel: varchar("difficulty_level").default("easy"), // easy, medium, hard
+  
+  // Creative Assets
+  imageUrl: varchar("image_url"),
+  videoUrl: varchar("video_url"),
+  additionalAssets: jsonb("additional_assets").default({}),
+  
+  // Status
+  isActive: boolean("is_active").default(true),
+  priority: integer("priority").default(0), // Higher number = higher priority
+  
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Campaign Performance and Analytics
+export const campaignAnalytics = pgTable("campaign_analytics", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+  date: date("date").notNull(),
+  
+  // Daily Performance Metrics
+  impressions: integer("impressions").default(0),
+  clicks: integer("clicks").default(0),
+  completions: integer("completions").default(0),
+  uniqueUsers: integer("unique_users").default(0),
+  
+  // Financial Metrics
+  dailySpend: integer("daily_spend").default(0),
+  costPerClick: decimal("cost_per_click", { precision: 8, scale: 2 }).default("0.00"),
+  costPerCompletion: decimal("cost_per_completion", { precision: 8, scale: 2 }).default("0.00"),
+  
+  // Quality Metrics
+  completionRate: decimal("completion_rate", { precision: 5, scale: 2 }).default("0.00"),
+  userSatisfactionScore: decimal("user_satisfaction_score", { precision: 3, scale: 2 }).default("0.00"),
+  
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// User interactions with sponsored content
+export const sponsoredTaskCompletions = pgTable("sponsored_task_completions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  sponsoredTaskId: varchar("sponsored_task_id").notNull().references(() => sponsoredTasks.id),
+  campaignId: varchar("campaign_id").notNull().references(() => campaigns.id),
+  
+  // Completion Details
+  status: varchar("status").default("pending"), // pending, verified, rejected, failed
+  verificationData: jsonb("verification_data").default({}),
+  rewardClaimed: boolean("reward_claimed").default(false),
+  coinsAwarded: integer("coins_awarded").default(0),
+  
+  // Quality and Fraud Detection
+  qualityScore: decimal("quality_score", { precision: 3, scale: 2 }).default("0.00"),
+  suspiciousActivity: boolean("suspicious_activity").default(false),
+  
+  // Timing
+  startedAt: timestamp("started_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  verifiedAt: timestamp("verified_at"),
+  
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Brand billing and transactions
+export const brandTransactions = pgTable("brand_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  brandId: varchar("brand_id").notNull().references(() => brands.id),
+  campaignId: varchar("campaign_id").references(() => campaigns.id),
+  
+  // Transaction Details
+  type: varchar("type").notNull(), // credit, debit, refund, fee
+  amount: integer("amount").notNull(), // in cents
+  description: text("description").notNull(),
+  
+  // Payment Integration
+  stripePaymentIntentId: varchar("stripe_payment_intent_id"),
+  stripeInvoiceId: varchar("stripe_invoice_id"),
+  
+  // Status
+  status: varchar("status").default("pending"), // pending, completed, failed, refunded
+  
+  metadata: jsonb("metadata").default({}),
+  createdAt: timestamp("created_at").defaultNow(),
+  processedAt: timestamp("processed_at"),
+});
+
 // Advanced Task Verification Schema
 export const taskSubmissions = pgTable("task_submissions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -614,3 +809,131 @@ export type DailyStats = typeof dailyStats.$inferSelect;
 export type InsertDailyStats = z.infer<typeof insertDailyStatsSchema>;
 export type UserRetention = typeof userRetention.$inferSelect;
 export type InsertUserRetention = z.infer<typeof insertUserRetentionSchema>;
+
+// SPONSORED MARKETPLACE RELATIONS
+// ===============================
+
+export const brandsRelations = relations(brands, ({ many }) => ({
+  campaigns: many(campaigns),
+  brandUsers: many(brandUsers),
+  transactions: many(brandTransactions)
+}));
+
+export const brandUsersRelations = relations(brandUsers, ({ one }) => ({
+  brand: one(brands, {
+    fields: [brandUsers.brandId],
+    references: [brands.id]
+  })
+}));
+
+export const campaignsRelations = relations(campaigns, ({ one, many }) => ({
+  brand: one(brands, {
+    fields: [campaigns.brandId],
+    references: [brands.id]
+  }),
+  sponsoredTasks: many(sponsoredTasks),
+  completions: many(sponsoredTaskCompletions),
+  analytics: many(campaignAnalytics),
+  transactions: many(brandTransactions)
+}));
+
+export const sponsoredTasksRelations = relations(sponsoredTasks, ({ one, many }) => ({
+  campaign: one(campaigns, {
+    fields: [sponsoredTasks.campaignId],
+    references: [campaigns.id]
+  }),
+  completions: many(sponsoredTaskCompletions)
+}));
+
+export const sponsoredTaskCompletionsRelations = relations(sponsoredTaskCompletions, ({ one }) => ({
+  user: one(users, {
+    fields: [sponsoredTaskCompletions.userId],
+    references: [users.id]
+  }),
+  sponsoredTask: one(sponsoredTasks, {
+    fields: [sponsoredTaskCompletions.sponsoredTaskId],
+    references: [sponsoredTasks.id]
+  }),
+  campaign: one(campaigns, {
+    fields: [sponsoredTaskCompletions.campaignId],
+    references: [campaigns.id]
+  })
+}));
+
+export const campaignAnalyticsRelations = relations(campaignAnalytics, ({ one }) => ({
+  campaign: one(campaigns, {
+    fields: [campaignAnalytics.campaignId],
+    references: [campaigns.id]
+  })
+}));
+
+export const brandTransactionsRelations = relations(brandTransactions, ({ one }) => ({
+  brand: one(brands, {
+    fields: [brandTransactions.brandId],
+    references: [brands.id]
+  }),
+  campaign: one(campaigns, {
+    fields: [brandTransactions.campaignId],
+    references: [campaigns.id]
+  })
+}));
+
+// SPONSORED MARKETPLACE INSERT SCHEMAS
+// ====================================
+
+export const insertBrandSchema = createInsertSchema(brands).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true
+});
+
+export const insertBrandUserSchema = createInsertSchema(brandUsers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true
+});
+
+export const insertCampaignSchema = createInsertSchema(campaigns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true
+});
+
+export const insertSponsoredTaskSchema = createInsertSchema(sponsoredTasks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true
+});
+
+export const insertSponsoredTaskCompletionSchema = createInsertSchema(sponsoredTaskCompletions).omit({
+  id: true,
+  createdAt: true
+});
+
+export const insertCampaignAnalyticsSchema = createInsertSchema(campaignAnalytics).omit({
+  id: true,
+  createdAt: true
+});
+
+export const insertBrandTransactionSchema = createInsertSchema(brandTransactions).omit({
+  id: true,
+  createdAt: true
+});
+
+// SPONSORED MARKETPLACE TYPES
+// ===========================
+
+export type Brand = typeof brands.$inferSelect;
+export type InsertBrand = z.infer<typeof insertBrandSchema>;
+export type BrandUser = typeof brandUsers.$inferSelect;
+export type InsertBrandUser = z.infer<typeof insertBrandUserSchema>;
+export type Campaign = typeof campaigns.$inferSelect;
+export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
+export type SponsoredTask = typeof sponsoredTasks.$inferSelect;
+export type InsertSponsoredTask = z.infer<typeof insertSponsoredTaskSchema>;
+export type SponsoredTaskCompletion = typeof sponsoredTaskCompletions.$inferSelect;
+export type InsertSponsoredTaskCompletion = z.infer<typeof insertSponsoredTaskCompletionSchema>;
+export type CampaignAnalytics = typeof campaignAnalytics.$inferSelect;
+export type InsertCampaignAnalytics = z.infer<typeof insertCampaignAnalyticsSchema>;
+export type BrandTransaction = typeof brandTransactions.$inferSelect;
+export type InsertBrandTransaction = z.infer<typeof insertBrandTransactionSchema>;

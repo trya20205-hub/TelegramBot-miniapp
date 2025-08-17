@@ -11,6 +11,7 @@ import TaskVerificationAdminPage from "@/pages/task-verification-admin";
 import AnalyticsDashboardPage from "@/pages/analytics-dashboard";
 import PerformanceDashboardPage from "@/pages/performance-dashboard";
 import RedeemPage from "@/pages/redeem";
+import BrandPortal from "@/pages/brand-portal";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -26,6 +27,7 @@ function Router() {
       <Route path="/redeem">
         <RedeemPage userId="demo-user" />
       </Route>
+      <Route path="/brand-portal" component={BrandPortal} />
       <Route component={NotFound} />
     </Switch>
   );
