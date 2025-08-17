@@ -9,7 +9,7 @@ import Leaderboard from "@/components/Leaderboard";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Settings } from "lucide-react";
+import { Settings, Brain } from "lucide-react";
 
 interface User {
   id: string;
@@ -141,6 +141,17 @@ export default function Home() {
                   data-testid="button-admin-access"
                 >
                   <Settings className="h-4 w-4" />
+                </Button>
+              </Link>
+              <Link href="/ml-fraud-dashboard">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="p-2 text-purple-300 hover:text-white hover:bg-white/10"
+                  data-testid="button-ml-fraud-access"
+                  title="ML Fraud Detection"
+                >
+                  <Brain className="h-4 w-4" />
                 </Button>
               </Link>
               <div className="w-10 h-10 bg-gradient-to-r from-telegram to-telegram-light rounded-full flex items-center justify-center border-2 border-telegram neon-glow" data-testid="user-avatar">

@@ -73,6 +73,13 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+
+    // Initialize ML Fraud Detection System
+    import("./ml-init.ts").then(({ initializeMLFraudSystem }) => {
+      initializeMLFraudSystem();
+    }).catch(error => {
+      console.error("ML system initialization failed:", error);
+    });
     
     // Initialize Telegram bot after server starts
     initializeTelegramBot().then(async () => {
