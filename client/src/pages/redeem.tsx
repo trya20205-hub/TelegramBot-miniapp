@@ -44,8 +44,6 @@ interface RedemptionOption {
   formUrl: string;
   available: boolean;
   comingSoon?: boolean;
-  platformFee?: number; // Platform margin percentage
-  feeDescription?: string;
 }
 
 // Currency conversion rates (base: INR)
