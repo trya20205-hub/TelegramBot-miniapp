@@ -104,8 +104,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
       formUrl: 'https://forms.google.com/mobile-recharge',
       available: currency.code === 'INR', // Only available in India
-      platformFee: 8,
-      feeDescription: 'Platform margin covers processing and operational costs'
+
     },
     {
       id: 'upi',
@@ -117,8 +116,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
       formUrl: 'https://forms.google.com/upi-transfer',
       available: currency.code === 'INR', // Only available in India
-      platformFee: 12,
-      feeDescription: 'Higher margin due to instant transfer and banking fees'
+
     },
     {
       id: 'gift_card',
@@ -130,8 +128,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
       formUrl: 'https://forms.google.com/gift-cards',
       available: true, // Available globally
-      platformFee: 10,
-      feeDescription: 'Industry standard margin for gift card processing'
+
     },
     {
       id: 'crypto',
@@ -144,8 +141,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       formUrl: 'https://forms.google.com/cryptocurrency',
       available: true, // Available globally
       comingSoon: false,
-      platformFee: 15,
-      feeDescription: 'Higher margin covers network fees and complexity'
+
     }
   ];
 
@@ -230,45 +226,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
         </CardContent>
       </Card>
 
-      {/* Platform Fee Transparency */}
-      <Card className="glass-card border-white/10 bg-yellow-900/20">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-yellow-400 text-center text-lg">
-            💰 Platform Fee Structure
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="text-center text-black dark:text-yellow-300 text-sm mb-4">
-            Transparent pricing for all redemption methods
-          </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-            <div className="flex justify-between p-2 bg-white/5 rounded">
-              <span className="text-black dark:text-gray-300">📱 Mobile/DTH Recharge</span>
-              <span className="text-yellow-400 font-semibold">8%</span>
-            </div>
-            <div className="flex justify-between p-2 bg-white/5 rounded">
-              <span className="text-black dark:text-gray-300">💳 UPI Transfer</span>
-              <span className="text-yellow-400 font-semibold">12%</span>
-            </div>
-            <div className="flex justify-between p-2 bg-white/5 rounded">
-              <span className="text-black dark:text-gray-300">🎁 Gift Cards</span>
-              <span className="text-yellow-400 font-semibold">10%</span>
-            </div>
-            <div className="flex justify-between p-2 bg-white/5 rounded">
-              <span className="text-black dark:text-gray-300">💎 Cryptocurrency</span>
-              <span className="text-yellow-400 font-semibold">15%</span>
-            </div>
-          </div>
-          
-          <Separator className="bg-white/10" />
-          
-          <div className="text-xs text-black dark:text-gray-400 text-center">
-            Platform fees cover processing costs, operational expenses, and network fees.
-            All payouts are processed manually within 12-48 hours for security.
-          </div>
-        </CardContent>
-      </Card>
+
 
       {/* Redemption Options */}
       <div className="space-y-4">
@@ -315,19 +273,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
                       <span className="text-black dark:text-gray-400">Required RC:</span>
                       <span className="text-black dark:text-white">{option.minCoins.toLocaleString()}</span>
                     </div>
-                    {option.platformFee && (
-                      <div className="flex justify-between text-sm">
-                        <span className="text-black dark:text-yellow-400">Platform Fee:</span>
-                        <span className="text-black dark:text-yellow-400 font-semibold">{option.platformFee}%</span>
-                      </div>
-                    )}
                   </div>
-                  
-                  {option.feeDescription && (
-                    <div className="text-xs text-black dark:text-gray-400 italic">
-                      {option.feeDescription}
-                    </div>
-                  )}
 
                   <Separator className="bg-white/10" />
 
