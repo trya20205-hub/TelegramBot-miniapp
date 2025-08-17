@@ -102,8 +102,8 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
     }
   });
 
-  const tasks = tasksData?.tasks || [];
-  const userTasks = userTasksData?.userTasks || [];
+  const tasks = (tasksData as any)?.tasks || [];
+  const userTasks = (userTasksData as any)?.userTasks || [];
 
   const isTaskCompleted = (taskId: string) => {
     return userTasks.some((ut: UserTask) => ut.taskId === taskId);
