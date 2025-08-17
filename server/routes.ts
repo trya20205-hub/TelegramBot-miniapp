@@ -115,11 +115,6 @@ const advancedTaskSubmissionSchema = z.object({
       visitDuration: z.number(),
       pagesVisited: z.array(z.string()).optional()
     }).optional(),
-    proofUpload: z.object({
-      fileUrl: z.string(),
-      fileType: z.string(),
-      description: z.string().optional()
-    }).optional(),
     quizAnswers: z.array(z.object({
       questionId: z.string(),
       answer: z.string()

@@ -435,7 +435,7 @@ export const taskSubmissions = pgTable("task_submissions", {
 export const taskVerificationRules = pgTable("task_verification_rules", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   taskId: varchar("task_id").notNull().references(() => tasks.id),
-  verificationType: varchar("verification_type").notNull(), // 'telegram_join', 'social_follow', 'website_visit', 'proof_upload', 'quiz', 'time_based'
+  verificationType: varchar("verification_type").notNull(), // 'telegram_join', 'social_follow', 'website_visit', 'quiz', 'time_based'
   verificationConfig: jsonb("verification_config").notNull(), // Configuration for each type
   isRequired: boolean("is_required").notNull().default(true),
   weight: integer("weight").notNull().default(100), // Importance for partial verification

@@ -122,8 +122,7 @@ export class TaskVerificationService {
       case 'website_visit':
         return this.verifyWebsiteVisit(userId, config, submissionData);
       
-      case 'proof_upload':
-        return this.verifyProofUpload(userId, config, submissionData);
+
       
       case 'quiz':
         return this.verifyQuiz(userId, taskId, config, submissionData);
@@ -250,41 +249,7 @@ export class TaskVerificationService {
     }
   }
 
-  // Proof upload verification
-  private async verifyProofUpload(
-    userId: string,
-    config: any,
-    submissionData: any
-  ): Promise<{ score: number; details: string[]; requiresManualReview: boolean }> {
-    const proofData = submissionData.proofUpload;
-    
-    if (!proofData || !proofData.fileUrl) {
-      return {
-        score: 0,
-        details: ['Proof file not uploaded'],
-        requiresManualReview: false
-      };
-    }
 
-    // Basic validation
-    const allowedTypes = config.allowedTypes || ['image/jpeg', 'image/png', 'image/gif'];
-    const fileType = proofData.fileType;
-
-    if (!allowedTypes.includes(fileType)) {
-      return {
-        score: 0,
-        details: [`Invalid file type: ${fileType}`],
-        requiresManualReview: false
-      };
-    }
-
-    // File uploaded successfully, requires manual review
-    return {
-      score: 50, // Partial credit for submission
-      details: ['Proof uploaded, pending manual review'],
-      requiresManualReview: true
-    };
-  }
 
   // Quiz verification
   private async verifyQuiz(

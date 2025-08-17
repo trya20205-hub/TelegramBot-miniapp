@@ -507,7 +507,6 @@ export default function TaskVerificationAdminPage() {
                             <SelectItem value="telegram_join">Telegram Join</SelectItem>
                             <SelectItem value="social_follow">Social Follow</SelectItem>
                             <SelectItem value="website_visit">Website Visit</SelectItem>
-                            <SelectItem value="proof_upload">Proof Upload</SelectItem>
                             <SelectItem value="quiz">Quiz</SelectItem>
                             <SelectItem value="time_based">Time Based</SelectItem>
                           </SelectContent>
