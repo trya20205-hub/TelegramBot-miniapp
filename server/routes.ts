@@ -29,6 +29,7 @@ import {
   checkFraudRisk
 } from "./telegram";
 import { fraudDetectionService } from "./fraud-detection";
+import { taskVerificationService } from "./task-verification";
 import { z } from "zod";
 
 const authSchema = z.object({
@@ -97,6 +98,44 @@ const redemptionUpdateSchema = z.object({
   paymentReference: z.string().optional(),
   failureReason: z.string().optional(),
   updatedBy: z.string().optional()
+});
+
+const advancedTaskSubmissionSchema = z.object({
+  userId: z.string(),
+  taskId: z.string(),
+  submissionData: z.object({
+    socialVerification: z.object({
+      platform: z.string(),
+      action: z.string(),
+      userHandle: z.string(),
+      targetHandle: z.string(),
+      proof: z.string().optional()
+    }).optional(),
+    websiteVisit: z.object({
+      visitDuration: z.number(),
+      pagesVisited: z.array(z.string()).optional()
+    }).optional(),
+    proofUpload: z.object({
+      fileUrl: z.string(),
+      fileType: z.string(),
+      description: z.string().optional()
+    }).optional(),
+    quizAnswers: z.array(z.object({
+      questionId: z.string(),
+      answer: z.string()
+    })).optional(),
+    timeData: z.object({
+      startTime: z.string(),
+      endTime: z.string()
+    }).optional()
+  }).optional()
+});
+
+const taskReviewSchema = z.object({
+  submissionId: z.string(),
+  status: z.enum(['verified', 'rejected']),
+  notes: z.string(),
+  reviewedBy: z.string()
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -717,6 +756,220 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get redemption stats error:", error);
       res.status(500).json({ error: "Failed to fetch redemption statistics" });
+    }
+  });
+
+  // Advanced Task Verification API Endpoints
+  
+  // Submit task with advanced verification
+  app.post("/api/tasks/submit-advanced", async (req, res) => {
+    try {
+      const data = advancedTaskSubmissionSchema.parse(req.body);
+      
+      // Check fraud risk before processing
+      const fraudRisk = await fraudDetectionService.assessRisk(
+        data.userId,
+        req.ip,
+        req.headers['user-agent'] || '',
+        'task_completion'
+      );
+
+      if (fraudRisk.riskScore > 80) {
+        return res.status(403).json({ 
+          error: "Account flagged for review",
+          riskScore: fraudRisk.riskScore 
+        });
+      }
+
+      const result = await taskVerificationService.submitTask(
+        data.userId,
+        data.taskId,
+        data.submissionData || {}
+      );
+
+      res.json(result);
+    } catch (error) {
+      console.error("Advanced task submission error:", error);
+      res.status(500).json({ error: "Failed to submit task" });
+    }
+  });
+
+  // Get user's task submission history
+  app.get("/api/tasks/submissions/:userId", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const taskId = req.query.taskId as string;
+      
+      const submissions = await taskVerificationService.getTaskSubmissions(userId, taskId);
+      res.json({ submissions });
+    } catch (error) {
+      console.error("Get task submissions error:", error);
+      res.status(500).json({ error: "Failed to fetch task submissions" });
+    }
+  });
+
+  // Admin: Get pending task submissions for review
+  app.get("/api/admin/tasks/pending-submissions", async (req, res) => {
+    try {
+      const pendingSubmissions = await taskVerificationService.getPendingSubmissions();
+      res.json({ submissions: pendingSubmissions });
+    } catch (error) {
+      console.error("Get pending submissions error:", error);
+      res.status(500).json({ error: "Failed to fetch pending submissions" });
+    }
+  });
+
+  // Admin: Review task submission
+  app.post("/api/admin/tasks/review-submission", async (req, res) => {
+    try {
+      const data = taskReviewSchema.parse(req.body);
+      
+      const updatedSubmission = await taskVerificationService.reviewSubmission(
+        data.submissionId,
+        data.status,
+        data.notes,
+        data.reviewedBy
+      );
+
+      // If approved, award coins to user
+      if (data.status === 'verified' && !updatedSubmission.rewardClaimed) {
+        const task = await db
+          .select()
+          .from(tasks)
+          .where(eq(tasks.id, updatedSubmission.taskId))
+          .limit(1);
+
+        if (task.length) {
+          const user = await storage.getUser(updatedSubmission.userId);
+          if (user) {
+            await storage.updateUserCoins(
+              updatedSubmission.userId,
+              user.coins + task[0].rewardCoins
+            );
+
+            // Mark reward as claimed
+            await db
+              .update(taskSubmissions)
+              .set({ rewardClaimed: true })
+              .where(eq(taskSubmissions.id, data.submissionId));
+          }
+        }
+      }
+
+      res.json({ 
+        submission: updatedSubmission,
+        message: "Submission reviewed successfully"
+      });
+    } catch (error) {
+      console.error("Review submission error:", error);
+      res.status(500).json({ error: "Failed to review submission" });
+    }
+  });
+
+  // Create task verification rules
+  app.post("/api/admin/tasks/:taskId/verification-rules", async (req, res) => {
+    try {
+      const { taskId } = req.params;
+      const rules = req.body.rules as Array<{
+        verificationType: string;
+        verificationConfig: any;
+        isRequired: boolean;
+        weight: number;
+      }>;
+
+      // Delete existing rules
+      await db
+        .delete(taskVerificationRules)
+        .where(eq(taskVerificationRules.taskId, taskId));
+
+      // Insert new rules
+      if (rules.length > 0) {
+        await db.insert(taskVerificationRules).values(
+          rules.map(rule => ({
+            taskId,
+            ...rule
+          }))
+        );
+      }
+
+      res.json({ message: "Verification rules updated successfully" });
+    } catch (error) {
+      console.error("Update verification rules error:", error);
+      res.status(500).json({ error: "Failed to update verification rules" });
+    }
+  });
+
+  // Get task verification rules
+  app.get("/api/admin/tasks/:taskId/verification-rules", async (req, res) => {
+    try {
+      const { taskId } = req.params;
+      
+      const rules = await db
+        .select()
+        .from(taskVerificationRules)
+        .where(eq(taskVerificationRules.taskId, taskId));
+
+      res.json({ rules });
+    } catch (error) {
+      console.error("Get verification rules error:", error);
+      res.status(500).json({ error: "Failed to fetch verification rules" });
+    }
+  });
+
+  // Create quiz questions for task
+  app.post("/api/admin/tasks/:taskId/quiz-questions", async (req, res) => {
+    try {
+      const { taskId } = req.params;
+      const questions = req.body.questions as Array<{
+        question: string;
+        questionType: string;
+        options?: any;
+        correctAnswer: string;
+        points: number;
+        orderIndex: number;
+      }>;
+
+      // Delete existing questions
+      await db
+        .delete(quizQuestions)
+        .where(eq(quizQuestions.taskId, taskId));
+
+      // Insert new questions
+      if (questions.length > 0) {
+        await db.insert(quizQuestions).values(
+          questions.map(q => ({
+            taskId,
+            ...q,
+            isActive: true
+          }))
+        );
+      }
+
+      res.json({ message: "Quiz questions updated successfully" });
+    } catch (error) {
+      console.error("Update quiz questions error:", error);
+      res.status(500).json({ error: "Failed to update quiz questions" });
+    }
+  });
+
+  // Get quiz questions for task
+  app.get("/api/admin/tasks/:taskId/quiz-questions", async (req, res) => {
+    try {
+      const { taskId } = req.params;
+      
+      const questions = await db
+        .select()
+        .from(quizQuestions)
+        .where(and(
+          eq(quizQuestions.taskId, taskId),
+          eq(quizQuestions.isActive, true)
+        ))
+        .orderBy(quizQuestions.orderIndex);
+
+      res.json({ questions });
+    } catch (error) {
+      console.error("Get quiz questions error:", error);
+      res.status(500).json({ error: "Failed to fetch quiz questions" });
     }
   });
 

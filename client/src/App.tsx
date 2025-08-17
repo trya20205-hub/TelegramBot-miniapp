@@ -7,6 +7,7 @@ import Home from "@/pages/home";
 import AdminPage from "@/pages/admin";
 import FraudAdminPage from "@/pages/fraud-admin";
 import RedemptionAdminPage from "@/pages/redemption-admin";
+import TaskVerificationAdminPage from "@/pages/task-verification-admin";
 import RedeemPage from "@/pages/redeem";
 import NotFound from "@/pages/not-found";
 
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/admin" component={AdminPage} />
       <Route path="/fraud-admin" component={FraudAdminPage} />
       <Route path="/redemption-admin" component={RedemptionAdminPage} />
+      <Route path="/task-verification-admin" component={TaskVerificationAdminPage} />
       <Route path="/redeem">
         <RedeemPage userId="demo-user" />
       </Route>

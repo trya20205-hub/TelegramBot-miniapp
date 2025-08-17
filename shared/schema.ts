@@ -416,3 +416,122 @@ export const insertRedemptionAuditSchema = createInsertSchema(redemptionAudit).o
 
 export type RedemptionAudit = typeof redemptionAudit.$inferSelect;
 export type InsertRedemptionAudit = z.infer<typeof insertRedemptionAuditSchema>;
+
+// Advanced Task Verification Schema
+export const taskSubmissions = pgTable("task_submissions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  taskId: varchar("task_id").notNull().references(() => tasks.id),
+  submissionType: varchar("submission_type").notNull(), // 'auto', 'proof', 'quiz', 'social_verify'
+  submissionData: jsonb("submission_data"), // Screenshots, answers, social handles
+  verificationStatus: varchar("verification_status").notNull().default('pending'), // 'pending', 'verified', 'rejected', 'requires_review'
+  verificationNotes: text("verification_notes"),
+  verifiedBy: varchar("verified_by"), // admin or 'system'
+  rewardClaimed: boolean("reward_claimed").notNull().default(false),
+  submittedAt: timestamp("submitted_at").notNull().default(sql`now()`),
+  verifiedAt: timestamp("verified_at")
+});
+
+export const taskVerificationRules = pgTable("task_verification_rules", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull().references(() => tasks.id),
+  verificationType: varchar("verification_type").notNull(), // 'telegram_join', 'social_follow', 'website_visit', 'proof_upload', 'quiz', 'time_based'
+  verificationConfig: jsonb("verification_config").notNull(), // Configuration for each type
+  isRequired: boolean("is_required").notNull().default(true),
+  weight: integer("weight").notNull().default(100), // Importance for partial verification
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+export const quizQuestions = pgTable("quiz_questions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  taskId: varchar("task_id").notNull().references(() => tasks.id),
+  question: text("question").notNull(),
+  questionType: varchar("question_type").notNull(), // 'multiple_choice', 'text', 'true_false'
+  options: jsonb("options"), // For multiple choice
+  correctAnswer: text("correct_answer").notNull(),
+  points: integer("points").notNull().default(10),
+  orderIndex: integer("order_index").notNull().default(0),
+  isActive: boolean("is_active").notNull().default(true)
+});
+
+export const socialVerifications = pgTable("social_verifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  taskId: varchar("task_id").notNull().references(() => tasks.id),
+  platform: varchar("platform").notNull(), // 'twitter', 'youtube', 'instagram', 'facebook'
+  action: varchar("action").notNull(), // 'follow', 'like', 'subscribe', 'share'
+  targetHandle: text("target_handle").notNull(),
+  userHandle: text("user_handle"),
+  verificationMethod: varchar("verification_method").notNull(), // 'api_check', 'screenshot', 'manual'
+  verificationData: jsonb("verification_data"),
+  status: varchar("status").notNull().default('pending'), // 'pending', 'verified', 'failed'
+  createdAt: timestamp("created_at").notNull().default(sql`now()`),
+  verifiedAt: timestamp("verified_at")
+});
+
+// Relations for advanced verification
+export const taskSubmissionsRelations = relations(taskSubmissions, ({ one }) => ({
+  user: one(users, {
+    fields: [taskSubmissions.userId],
+    references: [users.id]
+  }),
+  task: one(tasks, {
+    fields: [taskSubmissions.taskId],
+    references: [tasks.id]
+  })
+}));
+
+export const taskVerificationRulesRelations = relations(taskVerificationRules, ({ one }) => ({
+  task: one(tasks, {
+    fields: [taskVerificationRules.taskId],
+    references: [tasks.id]
+  })
+}));
+
+export const quizQuestionsRelations = relations(quizQuestions, ({ one }) => ({
+  task: one(tasks, {
+    fields: [quizQuestions.taskId],
+    references: [tasks.id]
+  })
+}));
+
+export const socialVerificationsRelations = relations(socialVerifications, ({ one }) => ({
+  user: one(users, {
+    fields: [socialVerifications.userId],
+    references: [users.id]
+  }),
+  task: one(tasks, {
+    fields: [socialVerifications.taskId],
+    references: [tasks.id]
+  })
+}));
+
+// Insert schemas for advanced verification
+export const insertTaskSubmissionSchema = createInsertSchema(taskSubmissions).omit({
+  id: true,
+  submittedAt: true
+});
+
+export const insertTaskVerificationRuleSchema = createInsertSchema(taskVerificationRules).omit({
+  id: true,
+  createdAt: true
+});
+
+export const insertQuizQuestionSchema = createInsertSchema(quizQuestions).omit({
+  id: true
+});
+
+export const insertSocialVerificationSchema = createInsertSchema(socialVerifications).omit({
+  id: true,
+  createdAt: true
+});
+
+// Advanced verification types
+export type TaskSubmission = typeof taskSubmissions.$inferSelect;
+export type InsertTaskSubmission = z.infer<typeof insertTaskSubmissionSchema>;
+export type TaskVerificationRule = typeof taskVerificationRules.$inferSelect;
+export type InsertTaskVerificationRule = z.infer<typeof insertTaskVerificationRuleSchema>;
+export type QuizQuestion = typeof quizQuestions.$inferSelect;
+export type InsertQuizQuestion = z.infer<typeof insertQuizQuestionSchema>;
+export type SocialVerification = typeof socialVerifications.$inferSelect;
+export type InsertSocialVerification = z.infer<typeof insertSocialVerificationSchema>;
