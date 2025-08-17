@@ -162,35 +162,45 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
                 ref={canvasRef}
                 width={288}
                 height={288}
-                className="w-full h-full drop-shadow-2xl"
+                className="w-full h-full drop-shadow-2xl wheel-glow"
                 data-testid="spin-wheel-canvas"
               />
-              {/* Enhanced Wheel Pointer */}
-              <div className="absolute top-2 left-1/2 transform -translate-x-1/2">
+              {/* Ultra-Enhanced Wheel Pointer */}
+              <div className="absolute top-1 left-1/2 transform -translate-x-1/2 z-10">
                 <div className="relative">
-                  <div className="w-0 h-0 border-l-6 border-r-6 border-b-12 border-l-transparent border-r-transparent border-b-gold drop-shadow-xl"></div>
-                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-3 h-3 bg-gold rounded-full border-2 border-white"></div>
+                  {/* Glowing base */}
+                  <div className="absolute inset-0 w-0 h-0 border-l-8 border-r-8 border-b-16 border-l-transparent border-r-transparent border-b-yellow-300 blur-sm animate-pulse"></div>
+                  {/* Main pointer */}
+                  <div className="w-0 h-0 border-l-8 border-r-8 border-b-16 border-l-transparent border-r-transparent border-b-yellow-400 drop-shadow-2xl relative z-10"></div>
+                  {/* Diamond tip */}
+                  <div className="absolute top-0 left-1/2 transform -translate-x-1/2 w-4 h-4 bg-gradient-to-br from-yellow-200 via-yellow-300 to-orange-400 rounded-full border-2 border-white shadow-lg animate-pulse"></div>
+                  {/* Inner sparkle */}
+                  <div className="absolute top-1 left-1/2 transform -translate-x-1/2 w-2 h-2 bg-white rounded-full animate-ping"></div>
                 </div>
               </div>
             </div>
             
             <Button
-              className={`bg-gradient-to-r from-orange-red to-gold hover:from-gold hover:to-orange-red text-white font-bold py-4 px-8 rounded-full text-lg shadow-lg transform hover:scale-105 transition-all duration-200 neon-glow ${
-                isSpinning ? 'animate-pulse' : 'animate-pulse-glow'
+              className={`bg-gradient-to-r from-purple-600 via-pink-500 to-orange-400 hover:from-orange-400 hover:via-pink-500 hover:to-purple-600 text-white font-black py-5 px-10 rounded-full text-xl shadow-2xl transform hover:scale-110 transition-all duration-300 border-2 border-white/30 ${
+                isSpinning ? 'animate-pulse scale-105' : 'animate-pulse-glow hover:shadow-[0_0_30px_rgba(255,105,180,0.8)]'
               }`}
               onClick={handleSpin}
               disabled={!spinStatus?.canSpin || isSpinning || !userId}
               data-testid="button-spin"
+              style={{
+                backgroundSize: '200% 200%',
+                animation: isSpinning ? 'pulse 2s infinite' : 'gradient-shift 3s ease-in-out infinite'
+              }}
             >
               {isSpinning ? (
                 <>
-                  <span className="animate-spin mr-2">⭐</span>
-                  SPINNING...
+                  <span className="animate-spin mr-3 text-2xl">🎯</span>
+                  <span className="tracking-wider">SPINNING...</span>
                 </>
               ) : (
                 <>
-                  <span className="mr-2">▶️</span>
-                  SPIN NOW!
+                  <span className="mr-3 text-2xl animate-bounce">🚀</span>
+                  <span className="tracking-wider font-black">SPIN TO WIN!</span>
                 </>
               )}
             </Button>
