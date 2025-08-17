@@ -142,6 +142,10 @@ const taskReviewSchema = z.object({
   reviewedBy: z.string()
 });
 
+const checkinSchema = z.object({
+  userId: z.string()
+});
+
 export async function registerRoutes(app: Express): Promise<Server> {
 
   // Telegram webhook endpoint for production
@@ -329,7 +333,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Daily check-in
   app.post("/api/checkin", async (req, res) => {
     try {
-      const { userId } = spinSchema.parse(req.body);
+      const { userId } = checkinSchema.parse(req.body);
       
       // Check if already checked in today
       const todayCheckin = await storage.getTodayCheckin(userId);
