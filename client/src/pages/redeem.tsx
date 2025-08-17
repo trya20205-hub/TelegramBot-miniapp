@@ -241,7 +241,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
                 data-testid={`redemption-option-${option.id}`}
               >
                 <CardHeader className="pb-3">
-                  <CardTitle className="flex items-center space-x-3 text-white">
+                  <CardTitle className="flex items-center space-x-3 text-black dark:text-white">
                     <div className="text-gold">{option.icon}</div>
                     <div>
                       <div className="text-lg">{option.title}</div>
