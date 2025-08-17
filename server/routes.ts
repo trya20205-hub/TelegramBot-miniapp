@@ -1006,6 +1006,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // User behavior insights endpoint
+  app.get("/api/analytics/user-behavior", async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      
+      const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const end = endDate ? new Date(endDate as string) : new Date();
+      
+      const behaviorInsights = await analyticsService.getUserBehaviorInsights(start, end);
+      res.json(behaviorInsights);
+    } catch (error) {
+      console.error("User behavior analytics error:", error);
+      res.status(500).json({ error: "Failed to get user behavior insights" });
+    }
+  });
+
   // Get dashboard metrics
   app.get("/api/analytics/dashboard", async (req, res) => {
     try {

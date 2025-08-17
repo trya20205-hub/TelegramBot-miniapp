@@ -46,6 +46,14 @@ interface DashboardMetrics {
     byType: Array<{ type: string; count: number; value: number }>;
     trends: Array<{ date: string; count: number; value: number }>;
   };
+  userBehavior: {
+    sessionDuration: { avg: number; median: number };
+    pageViews: Array<{ page: string; views: number; uniqueUsers: number }>;
+    userJourney: Array<{ step: string; users: number; dropoffRate: number }>;
+    engagementPatterns: Array<{ hour: number; activity: number }>;
+    cohortAnalysis: Array<{ cohort: string; retention: number[] }>;
+    behaviorSegments: Array<{ segment: string; users: number; characteristics: string[] }>;
+  };
 }
 
 export class AnalyticsService {
@@ -413,6 +421,244 @@ export class AnalyticsService {
           : 0
       }
     };
+  }
+
+  // Advanced User Behavior Analytics
+  async getUserBehaviorInsights(startDate: Date, endDate: Date): Promise<any> {
+    try {
+      const cached = await cacheService.get(`user-behavior:${startDate.toISOString().split('T')[0]}`);
+      if (cached) return cached;
+
+      const [sessionMetrics, pageViews, userJourney, engagementPatterns, cohortData, behaviorSegments] = await Promise.all([
+        this.getSessionMetrics(startDate, endDate),
+        this.getPageViewAnalytics(startDate, endDate),
+        this.getUserJourneyAnalysis(startDate, endDate),
+        this.getEngagementPatterns(startDate, endDate),
+        this.getCohortAnalysis(),
+        this.getBehaviorSegments(startDate, endDate)
+      ]);
+
+      const insights = {
+        sessionDuration: sessionMetrics,
+        pageViews,
+        userJourney,
+        engagementPatterns,
+        cohortAnalysis: cohortData,
+        behaviorSegments
+      };
+
+      await cacheService.set(`user-behavior:${startDate.toISOString().split('T')[0]}`, insights, 3600);
+      return insights;
+    } catch (error) {
+      console.error('Failed to get user behavior insights:', error);
+      throw error;
+    }
+  }
+
+  private async getSessionMetrics(startDate: Date, endDate: Date): Promise<{ avg: number; median: number }> {
+    // Calculate session duration based on event timestamps
+    const sessionData = await db
+      .select({
+        userId: analyticsEvents.userId,
+        firstEvent: sql<Date>`MIN(${analyticsEvents.createdAt})`,
+        lastEvent: sql<Date>`MAX(${analyticsEvents.createdAt})`,
+        duration: sql<number>`EXTRACT(EPOCH FROM MAX(${analyticsEvents.createdAt}) - MIN(${analyticsEvents.createdAt}))`
+      })
+      .from(analyticsEvents)
+      .where(
+        and(
+          gte(analyticsEvents.createdAt, startDate),
+          lte(analyticsEvents.createdAt, endDate)
+        )
+      )
+      .groupBy(analyticsEvents.userId, sql`DATE(${analyticsEvents.createdAt})`)
+      .having(sql`COUNT(*) > 1`);
+
+    const durations = sessionData.map(s => s.duration).filter(d => d > 0 && d < 7200); // Filter reasonable sessions (< 2 hours)
+    
+    return {
+      avg: durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / durations.length : 0,
+      median: durations.length > 0 ? durations.sort()[Math.floor(durations.length / 2)] : 0
+    };
+  }
+
+  private async getPageViewAnalytics(startDate: Date, endDate: Date): Promise<Array<{ page: string; views: number; uniqueUsers: number }>> {
+    const pageViews = await db
+      .select({
+        page: sql<string>`${analyticsEvents.eventData}->>'page'`,
+        views: count(),
+        uniqueUsers: sql<number>`COUNT(DISTINCT ${analyticsEvents.userId})`
+      })
+      .from(analyticsEvents)
+      .where(
+        and(
+          eq(analyticsEvents.eventType, 'page_view'),
+          gte(analyticsEvents.createdAt, startDate),
+          lte(analyticsEvents.createdAt, endDate)
+        )
+      )
+      .groupBy(sql`${analyticsEvents.eventData}->>'page'`)
+      .orderBy(desc(count()));
+
+    return pageViews.map(pv => ({
+      page: pv.page || 'Unknown',
+      views: Number(pv.views),
+      uniqueUsers: pv.uniqueUsers
+    }));
+  }
+
+  private async getUserJourneyAnalysis(startDate: Date, endDate: Date): Promise<Array<{ step: string; users: number; dropoffRate: number }>> {
+    const journeySteps = [
+      { step: 'Registration', event: 'registration' },
+      { step: 'First Login', event: 'login' },
+      { step: 'Daily Checkin', event: 'daily_checkin' },
+      { step: 'First Spin', event: 'spin' },
+      { step: 'First Task', event: 'task_complete' },
+      { step: 'First Referral', event: 'referral' },
+      { step: 'First Redemption', event: 'redemption' }
+    ];
+
+    const stepData = await Promise.all(
+      journeySteps.map(async (step) => {
+        const userCount = await db
+          .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.userId})` })
+          .from(analyticsEvents)
+          .where(
+            and(
+              eq(analyticsEvents.eventType, step.event as any),
+              gte(analyticsEvents.createdAt, startDate),
+              lte(analyticsEvents.createdAt, endDate)
+            )
+          );
+
+        return {
+          step: step.step,
+          users: userCount[0]?.count || 0
+        };
+      })
+    );
+
+    // Calculate dropoff rates
+    return stepData.map((step, index) => ({
+      ...step,
+      dropoffRate: index > 0 ? Math.max(0, ((stepData[index - 1].users - step.users) / stepData[index - 1].users) * 100) : 0
+    }));
+  }
+
+  private async getEngagementPatterns(startDate: Date, endDate: Date): Promise<Array<{ hour: number; activity: number }>> {
+    const hourlyActivity = await db
+      .select({
+        hour: sql<number>`EXTRACT(HOUR FROM ${analyticsEvents.createdAt})`,
+        activity: count()
+      })
+      .from(analyticsEvents)
+      .where(
+        and(
+          gte(analyticsEvents.createdAt, startDate),
+          lte(analyticsEvents.createdAt, endDate)
+        )
+      )
+      .groupBy(sql`EXTRACT(HOUR FROM ${analyticsEvents.createdAt})`)
+      .orderBy(sql`EXTRACT(HOUR FROM ${analyticsEvents.createdAt})`);
+
+    return hourlyActivity.map(ha => ({
+      hour: ha.hour,
+      activity: Number(ha.activity)
+    }));
+  }
+
+  private async getCohortAnalysis(): Promise<Array<{ cohort: string; retention: number[] }>> {
+    // Monthly cohort analysis
+    const cohorts = await db
+      .select({
+        cohort: sql<string>`TO_CHAR(${users.createdAt}, 'YYYY-MM')`,
+        userCount: count()
+      })
+      .from(users)
+      .groupBy(sql`TO_CHAR(${users.createdAt}, 'YYYY-MM')`)
+      .orderBy(sql`TO_CHAR(${users.createdAt}, 'YYYY-MM')`);
+
+    // Calculate retention for each cohort (simplified)
+    const cohortAnalysis = await Promise.all(
+      cohorts.map(async (cohort) => {
+        const retention = [];
+        for (let month = 0; month < 6; month++) {
+          const retentionQuery = await db
+            .select({ count: sql<number>`COUNT(DISTINCT ${analyticsEvents.userId})` })
+            .from(analyticsEvents)
+            .innerJoin(users, eq(users.id, analyticsEvents.userId))
+            .where(
+              and(
+                sql`TO_CHAR(${users.createdAt}, 'YYYY-MM') = ${cohort.cohort}`,
+                sql`${analyticsEvents.createdAt} >= ${users.createdAt} + INTERVAL '${month} months'`,
+                sql`${analyticsEvents.createdAt} < ${users.createdAt} + INTERVAL '${month + 1} months'`
+              )
+            );
+
+          const retentionRate = (retentionQuery[0]?.count || 0) / Number(cohort.userCount) * 100;
+          retention.push(Math.round(retentionRate * 100) / 100);
+        }
+
+        return {
+          cohort: cohort.cohort,
+          retention
+        };
+      })
+    );
+
+    return cohortAnalysis;
+  }
+
+  private async getBehaviorSegments(startDate: Date, endDate: Date): Promise<Array<{ segment: string; users: number; characteristics: string[] }>> {
+    // Define behavior segments based on activity patterns
+    const segments = [
+      {
+        segment: 'High Engagement',
+        query: sql`COUNT(*) >= 50`,
+        characteristics: ['Daily active', '10+ spins/week', 'Completes most tasks']
+      },
+      {
+        segment: 'Moderate Engagement',
+        query: sql`COUNT(*) BETWEEN 20 AND 49`,
+        characteristics: ['3-4 times/week', '5-9 spins/week', 'Selective task completion']
+      },
+      {
+        segment: 'Low Engagement',
+        query: sql`COUNT(*) BETWEEN 5 AND 19`,
+        characteristics: ['Weekly login', '1-4 spins/week', 'Basic tasks only']
+      },
+      {
+        segment: 'Inactive',
+        query: sql`COUNT(*) < 5`,
+        characteristics: ['Rare login', 'Minimal activity', 'Risk of churn']
+      }
+    ];
+
+    const segmentData = await Promise.all(
+      segments.map(async (segment) => {
+        const userCount = await db
+          .select({ 
+            count: sql<number>`COUNT(DISTINCT ${analyticsEvents.userId})` 
+          })
+          .from(analyticsEvents)
+          .where(
+            and(
+              gte(analyticsEvents.createdAt, startDate),
+              lte(analyticsEvents.createdAt, endDate)
+            )
+          )
+          .groupBy(analyticsEvents.userId)
+          .having(segment.query);
+
+        return {
+          segment: segment.segment,
+          users: userCount.length,
+          characteristics: segment.characteristics
+        };
+      })
+    );
+
+    return segmentData;
   }
 
   // Generate automated insights
