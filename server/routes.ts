@@ -30,6 +30,7 @@ import {
 } from "./telegram";
 import { fraudDetectionService } from "./fraud-detection";
 import { taskVerificationService } from "./task-verification";
+import { analyticsService } from "./analytics";
 import { z } from "zod";
 
 const authSchema = z.object({
@@ -965,6 +966,77 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get quiz questions error:", error);
       res.status(500).json({ error: "Failed to fetch quiz questions" });
+    }
+  });
+
+  // Analytics API Endpoints
+  
+  // Track analytics event
+  app.post("/api/analytics/track", async (req, res) => {
+    try {
+      const eventData = req.body;
+      
+      await analyticsService.trackEvent({
+        userId: eventData.userId,
+        eventType: eventData.eventType,
+        eventData: eventData.data,
+        coinValue: eventData.coinValue,
+        platform: eventData.platform || 'web',
+        ipAddress: req.ip,
+        userAgent: req.headers['user-agent']
+      });
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Analytics tracking error:", error);
+      res.status(500).json({ error: "Failed to track event" });
+    }
+  });
+
+  // Get dashboard metrics
+  app.get("/api/analytics/dashboard", async (req, res) => {
+    try {
+      const startDate = req.query.start as string || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const endDate = req.query.end as string || new Date().toISOString().split('T')[0];
+      
+      const metrics = await analyticsService.getDashboardMetrics({
+        start: startDate,
+        end: endDate
+      });
+
+      res.json(metrics);
+    } catch (error) {
+      console.error("Dashboard metrics error:", error);
+      res.status(500).json({ error: "Failed to fetch dashboard metrics" });
+    }
+  });
+
+  // Get real-time metrics
+  app.get("/api/analytics/realtime", async (req, res) => {
+    try {
+      const metrics = await analyticsService.getRealTimeMetrics();
+      res.json(metrics);
+    } catch (error) {
+      console.error("Real-time metrics error:", error);
+      res.status(500).json({ error: "Failed to fetch real-time metrics" });
+    }
+  });
+
+  // Get insights
+  app.get("/api/analytics/insights", async (req, res) => {
+    try {
+      const startDate = req.query.start as string || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+      const endDate = req.query.end as string || new Date().toISOString().split('T')[0];
+      
+      const insights = await analyticsService.generateInsights({
+        start: startDate,
+        end: endDate
+      });
+
+      res.json({ insights });
+    } catch (error) {
+      console.error("Insights generation error:", error);
+      res.status(500).json({ error: "Failed to generate insights" });
     }
   });
 

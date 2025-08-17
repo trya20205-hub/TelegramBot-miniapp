@@ -1,5 +1,5 @@
 import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, boolean, jsonb, decimal } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, date, boolean, jsonb, decimal } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -535,3 +535,82 @@ export type QuizQuestion = typeof quizQuestions.$inferSelect;
 export type InsertQuizQuestion = z.infer<typeof insertQuizQuestionSchema>;
 export type SocialVerification = typeof socialVerifications.$inferSelect;
 export type InsertSocialVerification = z.infer<typeof insertSocialVerificationSchema>;
+
+// Analytics Schema
+export const analyticsEvents = pgTable("analytics_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id),
+  eventType: varchar("event_type").notNull(), // 'spin', 'task_complete', 'daily_checkin', 'referral', 'redemption', 'login'
+  eventData: jsonb("event_data"), // Additional event metadata
+  coinValue: integer("coin_value").default(0), // Coins gained/spent in this event
+  platform: varchar("platform").default('telegram'), // 'telegram', 'web'
+  ipAddress: varchar("ip_address"),
+  userAgent: text("user_agent"),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+export const dailyStats = pgTable("daily_stats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  date: date("date").notNull(),
+  activeUsers: integer("active_users").notNull().default(0),
+  newUsers: integer("new_users").notNull().default(0),
+  totalSpins: integer("total_spins").notNull().default(0),
+  totalTaskCompletions: integer("total_task_completions").notNull().default(0),
+  totalReferrals: integer("total_referrals").notNull().default(0),
+  totalRedemptions: integer("total_redemptions").notNull().default(0),
+  coinsIssued: integer("coins_issued").notNull().default(0),
+  coinsRedeemed: integer("coins_redeemed").notNull().default(0),
+  revenue: decimal("revenue").default('0'), // In platform currency
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+export const userRetention = pgTable("user_retention", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  registrationDate: date("registration_date").notNull(),
+  day1: boolean("day1").default(false),
+  day3: boolean("day3").default(false),
+  day7: boolean("day7").default(false),
+  day30: boolean("day30").default(false),
+  lastActiveDate: date("last_active_date"),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+// Analytics Relations
+export const analyticsEventsRelations = relations(analyticsEvents, ({ one }) => ({
+  user: one(users, {
+    fields: [analyticsEvents.userId],
+    references: [users.id]
+  })
+}));
+
+export const userRetentionRelations = relations(userRetention, ({ one }) => ({
+  user: one(users, {
+    fields: [userRetention.userId],
+    references: [users.id]
+  })
+}));
+
+// Analytics Insert Schemas
+export const insertAnalyticsEventSchema = createInsertSchema(analyticsEvents).omit({
+  id: true,
+  createdAt: true
+});
+
+export const insertDailyStatsSchema = createInsertSchema(dailyStats).omit({
+  id: true,
+  createdAt: true
+});
+
+export const insertUserRetentionSchema = createInsertSchema(userRetention).omit({
+  id: true,
+  createdAt: true
+});
+
+// Analytics Types
+export type AnalyticsEvent = typeof analyticsEvents.$inferSelect;
+export type InsertAnalyticsEvent = z.infer<typeof insertAnalyticsEventSchema>;
+export type DailyStats = typeof dailyStats.$inferSelect;
+export type InsertDailyStats = z.infer<typeof insertDailyStatsSchema>;
+export type UserRetention = typeof userRetention.$inferSelect;
+export type InsertUserRetention = z.infer<typeof insertUserRetentionSchema>;
