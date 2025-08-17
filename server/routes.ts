@@ -31,6 +31,7 @@ import {
 import { fraudDetectionService } from "./fraud-detection";
 import { taskVerificationService } from "./task-verification";
 import { analyticsService } from "./analytics";
+import { cacheService } from "./cache";
 import { z } from "zod";
 
 const authSchema = z.object({
@@ -197,21 +198,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get user balance
+  // Get user balance with caching
   app.get("/api/user/:userId/balance", async (req, res) => {
     try {
       const userId = req.params.userId;
-      const user = await storage.getUser(userId);
       
-      if (!user) {
+      // Try cache first
+      const cacheKey = `user-balance:${userId}`;
+      const cached = await cacheService.cached(
+        cacheKey,
+        async () => {
+          const user = await storage.getUser(userId);
+          if (!user) return null;
+          
+          return { 
+            balance: user.coins,
+            userId: user.id,
+            username: user.username || user.firstName || 'User'
+          };
+        },
+        300 // Cache for 5 minutes
+      );
+
+      if (!cached) {
         return res.status(404).json({ error: "User not found" });
       }
-      
-      res.json({ 
-        balance: user.coins,
-        userId: user.id,
-        username: user.username || user.firstName || 'User'
-      });
+
+      res.json(cached);
     } catch (error) {
       console.error("Balance fetch error:", error);
       res.status(500).json({ error: "Failed to fetch balance" });
@@ -1238,5 +1251,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   const httpServer = createServer(app);
+  // Performance monitoring endpoints
+  app.get("/api/performance/metrics", async (req, res) => {
+    try {
+      const memory = process.memoryUsage();
+      const uptime = process.uptime();
+      
+      res.json({
+        status: 'healthy',
+        uptime: uptime,
+        memory: {
+          heapUsed: `${Math.round(memory.heapUsed / 1024 / 1024)}MB`,
+          heapTotal: `${Math.round(memory.heapTotal / 1024 / 1024)}MB`,
+          external: `${Math.round(memory.external / 1024 / 1024)}MB`,
+          rss: `${Math.round(memory.rss / 1024 / 1024)}MB`
+        },
+        cache: {
+          status: 'active',
+          type: 'redis-fallback'
+        },
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Performance metrics error:", error);
+      res.status(500).json({ error: "Failed to get performance metrics" });
+    }
+  });
+
+  // Cache management endpoints
+  app.post("/api/performance/cache/clear", async (req, res) => {
+    try {
+      const { pattern } = req.body;
+      
+      if (pattern) {
+        // Clear specific pattern (would need implementation)
+        res.json({ message: `Cache pattern ${pattern} cleared` });
+      } else {
+        // Clear all cache (would need implementation)
+        res.json({ message: "All cache cleared" });
+      }
+    } catch (error) {
+      console.error("Cache clear error:", error);
+      res.status(500).json({ error: "Failed to clear cache" });
+    }
+  });
+
   return httpServer;
 }

@@ -8,6 +8,8 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, count, sql } from "drizzle-orm";
+import { cacheService } from "./cache";
+import { QueryOptimizer } from "./performance";
 
 export interface IStorage {
   // User operations
@@ -58,14 +60,27 @@ export interface IStorage {
 }
 
 export class DatabaseStorage implements IStorage {
+  private queryOptimizer = new QueryOptimizer();
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user || undefined;
+    return this.queryOptimizer.cachedQuery(
+      `user:${id}`,
+      async () => {
+        const [user] = await db.select().from(users).where(eq(users.id, id));
+        return user || undefined;
+      },
+      600 // Cache for 10 minutes
+    );
   }
 
   async getUserByTelegramId(telegramId: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.telegramId, telegramId));
-    return user || undefined;
+    return this.queryOptimizer.cachedQuery(
+      `user:telegram:${telegramId}`,
+      async () => {
+        const [user] = await db.select().from(users).where(eq(users.telegramId, telegramId));
+        return user || undefined;
+      },
+      300 // Cache for 5 minutes
+    );
   }
 
   async getUserByReferralCode(referralCode: string): Promise<User | undefined> {
@@ -101,6 +116,10 @@ export class DatabaseStorage implements IStorage {
         updatedAt: sql`now()`
       })
       .where(eq(users.id, userId));
+    
+    // Invalidate user cache
+    await cacheService.del(`user:${userId}`);
+    await cacheService.del(`user-balance:${userId}`);
   }
 
   async getUserSpinsToday(userId: string): Promise<Spin[]> {
@@ -141,11 +160,17 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTasks(): Promise<Task[]> {
-    return await db
-      .select()
-      .from(tasks)
-      .where(eq(tasks.isActive, true))
-      .orderBy(tasks.createdAt);
+    return this.queryOptimizer.cachedQuery(
+      'tasks:active',
+      async () => {
+        return await db
+          .select()
+          .from(tasks)
+          .where(eq(tasks.isActive, true))
+          .orderBy(tasks.createdAt);
+      },
+      600 // Cache for 10 minutes
+    );
   }
 
   async getAllTasks(): Promise<Task[]> {
@@ -160,6 +185,11 @@ export class DatabaseStorage implements IStorage {
       .insert(tasks)
       .values(task)
       .returning();
+    
+    // Invalidate tasks cache
+    await cacheService.del('tasks:active');
+    await cacheService.del('tasks:all');
+    
     return newTask;
   }
 
