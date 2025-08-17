@@ -94,6 +94,13 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 - Admin fraud dashboard at /fraud-admin with real-time monitoring and pattern detection
 - Automatic fraud pattern detection for IP clusters, device clusters, and referral rings
 - Enhanced API endpoints with fraud protection integrated into spins, tasks, and authentication
+- **Redemption Audit System (Aug 17, 2025)**: Manual payout management with comprehensive audit trails
+- Admin dashboard at /redemption-admin for processing user redemptions
+- Complete audit trail tracking all status changes with timestamps and admin notes
+- Automatic coin refunds for failed/rejected redemptions
+- Payment reference tracking for completed redemptions
+- Real-time statistics and status breakdowns for redemption monitoring
+- Maintains manual control while providing transparency and accountability
 
 ## Next Steps
 1. ✓ Design improved wheel interface with clear RC rewards

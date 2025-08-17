@@ -7,13 +7,16 @@ import {
   communityPosts,
   postLikes,
   postReplies,
+  redemptionAudit,
   insertChatMessageSchema,
   insertCommunityPostSchema,
   insertPostReplySchema,
+  insertRedemptionAuditSchema,
   type ChatMessage,
   type CommunityPost,
   type PostLike,
-  type PostReply
+  type PostReply,
+  type RedemptionAudit
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, count, sql, and } from "drizzle-orm";
@@ -85,6 +88,15 @@ const fraudAssessmentSchema = z.object({
   ipAddress: z.string().optional(),
   deviceId: z.string().optional(),
   action: z.enum(['login', 'spin', 'task_completion', 'referral', 'redemption']).optional()
+});
+
+const redemptionUpdateSchema = z.object({
+  redemptionId: z.string(),
+  newStatus: z.enum(['pending', 'processing', 'completed', 'failed', 'rejected']),
+  adminNotes: z.string().optional(),
+  paymentReference: z.string().optional(),
+  failureReason: z.string().optional(),
+  updatedBy: z.string().optional()
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -560,6 +572,151 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get fraud logs error:", error);
       res.status(500).json({ error: "Failed to fetch fraud logs" });
+    }
+  });
+
+  // Redemption Management API Endpoints
+  
+  // Update redemption status with audit trail
+  app.post("/api/admin/redemptions/update-status", async (req, res) => {
+    try {
+      const data = redemptionUpdateSchema.parse(req.body);
+      
+      // Get current redemption
+      const [currentRedemption] = await db
+        .select()
+        .from(redemptions)
+        .where(eq(redemptions.id, data.redemptionId));
+      
+      if (!currentRedemption) {
+        return res.status(404).json({ error: "Redemption not found" });
+      }
+      
+      const previousStatus = currentRedemption.status;
+      
+      // Update redemption status
+      const [updatedRedemption] = await db
+        .update(redemptions)
+        .set({ 
+          status: data.newStatus,
+          processedAt: data.newStatus === 'completed' ? new Date() : null
+        })
+        .where(eq(redemptions.id, data.redemptionId))
+        .returning();
+      
+      // Create audit trail entry
+      await db.insert(redemptionAudit).values({
+        redemptionId: data.redemptionId,
+        previousStatus,
+        newStatus: data.newStatus,
+        adminNotes: data.adminNotes,
+        updatedBy: data.updatedBy || 'admin',
+        paymentReference: data.paymentReference,
+        failureReason: data.failureReason
+      });
+      
+      // If redemption failed, refund coins to user
+      if (data.newStatus === 'failed' || data.newStatus === 'rejected') {
+        const user = await storage.getUser(currentRedemption.userId);
+        if (user) {
+          await storage.updateUserCoins(
+            currentRedemption.userId, 
+            user.coins + currentRedemption.coinsCost
+          );
+        }
+      }
+      
+      res.json({ 
+        redemption: updatedRedemption,
+        message: "Redemption status updated successfully"
+      });
+      
+    } catch (error) {
+      console.error("Update redemption status error:", error);
+      res.status(500).json({ error: "Failed to update redemption status" });
+    }
+  });
+
+  // Get all redemptions for admin review
+  app.get("/api/admin/redemptions", async (req, res) => {
+    try {
+      const status = req.query.status as string;
+      const limit = parseInt(req.query.limit as string) || 50;
+      
+      let query = db
+        .select({
+          redemption: redemptions,
+          user: {
+            id: users.id,
+            username: users.username,
+            firstName: users.firstName,
+            telegramId: users.telegramId
+          }
+        })
+        .from(redemptions)
+        .leftJoin(users, eq(redemptions.userId, users.id))
+        .orderBy(desc(redemptions.createdAt))
+        .limit(limit);
+      
+      if (status) {
+        query = query.where(eq(redemptions.status, status));
+      }
+      
+      const redemptionsList = await query;
+      
+      res.json({ redemptions: redemptionsList });
+    } catch (error) {
+      console.error("Get admin redemptions error:", error);
+      res.status(500).json({ error: "Failed to fetch redemptions" });
+    }
+  });
+
+  // Get redemption audit trail
+  app.get("/api/admin/redemptions/:redemptionId/audit", async (req, res) => {
+    try {
+      const { redemptionId } = req.params;
+      
+      const auditTrail = await db
+        .select()
+        .from(redemptionAudit)
+        .where(eq(redemptionAudit.redemptionId, redemptionId))
+        .orderBy(desc(redemptionAudit.createdAt));
+      
+      res.json({ auditTrail });
+    } catch (error) {
+      console.error("Get audit trail error:", error);
+      res.status(500).json({ error: "Failed to fetch audit trail" });
+    }
+  });
+
+  // Get redemption statistics for admin
+  app.get("/api/admin/redemptions/stats", async (req, res) => {
+    try {
+      const stats = await db
+        .select({
+          status: redemptions.status,
+          count: count(),
+          totalAmount: sql<number>`SUM(CAST(${redemptions.amount} AS DECIMAL))`,
+          totalCoins: sql<number>`SUM(${redemptions.coinsCost})`
+        })
+        .from(redemptions)
+        .groupBy(redemptions.status);
+      
+      const totalStats = await db
+        .select({
+          totalRedemptions: count(),
+          totalValue: sql<number>`SUM(CAST(${redemptions.amount} AS DECIMAL))`,
+          totalCoinsRedeemed: sql<number>`SUM(${redemptions.coinsCost})`
+        })
+        .from(redemptions);
+      
+      res.json({ 
+        statusBreakdown: stats,
+        overall: totalStats[0] || { totalRedemptions: 0, totalValue: 0, totalCoinsRedeemed: 0 }
+      });
+    } catch (error) {
+      console.error("Get redemption stats error:", error);
+      res.status(500).json({ error: "Failed to fetch redemption statistics" });
     }
   });
 

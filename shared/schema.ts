@@ -388,3 +388,31 @@ export type InsertPostReply = z.infer<typeof insertPostReplySchema>;
 // Anti-Fraud Types
 export type FraudPattern = typeof fraudPatterns.$inferSelect;
 export type AccountVerification = typeof accountVerification.$inferSelect;
+
+// Redemption Audit Trail Schema
+export const redemptionAudit = pgTable("redemption_audit", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  redemptionId: varchar("redemption_id").notNull().references(() => redemptions.id),
+  previousStatus: varchar("previous_status").notNull(),
+  newStatus: varchar("new_status").notNull(),
+  adminNotes: text("admin_notes"),
+  updatedBy: varchar("updated_by"), // admin user ID or system
+  paymentReference: text("payment_reference"), // transaction ID, UPI ref, etc.
+  failureReason: text("failure_reason"),
+  createdAt: timestamp("created_at").notNull().default(sql`now()`)
+});
+
+export const redemptionAuditRelations = relations(redemptionAudit, ({ one }) => ({
+  redemption: one(redemptions, {
+    fields: [redemptionAudit.redemptionId],
+    references: [redemptions.id]
+  })
+}));
+
+export const insertRedemptionAuditSchema = createInsertSchema(redemptionAudit).omit({
+  id: true,
+  createdAt: true
+});
+
+export type RedemptionAudit = typeof redemptionAudit.$inferSelect;
+export type InsertRedemptionAudit = z.infer<typeof insertRedemptionAuditSchema>;
