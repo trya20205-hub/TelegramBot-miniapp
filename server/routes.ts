@@ -1566,7 +1566,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const startDate = new Date(Date.now() - daysBack * 24 * 60 * 60 * 1000);
       
-      // Get assessment statistics
+      // Get assessment statistics  
+      const { fraudDetection } = await import("../shared/schema.ts");
+      const { and, eq, gte } = await import("drizzle-orm");
       const assessments = await db
         .select()
         .from(fraudDetection)
