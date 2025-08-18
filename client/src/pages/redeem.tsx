@@ -105,18 +105,6 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
 
     },
     {
-      id: 'upi',
-      title: 'UPI Transfer', 
-      description: 'Direct transfer to your UPI ID',
-      icon: <CreditCard className="w-6 h-6" />,
-      minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
-      minCoins: 20000,
-      exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://docs.google.com/forms/d/YOUR_UPI_FORM_ID/viewform',
-      available: currency.code === 'INR', // Only available in India
-
-    },
-    {
       id: 'gift_card',
       title: 'Gift Cards',
       description: 'Amazon, Google Play, Steam and more',

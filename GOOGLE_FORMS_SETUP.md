@@ -31,25 +31,7 @@
 
 ---
 
-## Form 2: UPI Transfer Redemption
-
-**Form Title:** "UPI Transfer Redemption - SpinNRewards"
-**Description:** "Redeem your RC via UPI transfer. Processing time: 12-24 hours"
-
-### Required Fields:
-1. **User ID** (Short answer, required)
-2. **Full Name** (Short answer, required)
-3. **UPI ID** (Short answer, required)
-   - Question: "Your UPI ID (e.g., name@paytm)"
-   - Help text: "Ensure UPI ID is correct for successful transfer"
-4. **Transfer Amount** (Dropdown, required)
-   - Options: ₹200, ₹300, ₹500, ₹1000, ₹2000, ₹5000
-5. **Current RC Balance** (Short answer, required)
-6. **RC to Redeem** (Short answer, required)
-
----
-
-## Form 3: Gift Cards Redemption
+## Form 2: Gift Cards Redemption
 
 **Form Title:** "Gift Cards Redemption - SpinNRewards"
 **Description:** "Redeem your RC for gift cards. Processing time: 24-48 hours"
@@ -68,7 +50,7 @@
 
 ---
 
-## Form 4: Cryptocurrency Redemption
+## Form 3: Cryptocurrency Redemption
 
 **Form Title:** "Cryptocurrency Redemption - SpinNRewards"
 **Description:** "Redeem your RC for cryptocurrency. Processing time: 24-48 hours"
