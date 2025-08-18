@@ -100,7 +100,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://forms.google.com/mobile-recharge',
+      formUrl: 'https://docs.google.com/forms/d/YOUR_MOBILE_FORM_ID/viewform',
       available: currency.code === 'INR', // Only available in India
 
     },
@@ -112,7 +112,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://forms.google.com/upi-transfer',
+      formUrl: 'https://docs.google.com/forms/d/YOUR_UPI_FORM_ID/viewform',
       available: currency.code === 'INR', // Only available in India
 
     },
@@ -124,7 +124,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://forms.google.com/gift-cards',
+      formUrl: 'https://docs.google.com/forms/d/YOUR_GIFTCARD_FORM_ID/viewform',
       available: true, // Available globally
 
     },
@@ -136,7 +136,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 1200 : Math.ceil(1200 * currency.rate),
       minCoins: 120000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://forms.google.com/cryptocurrency',
+      formUrl: 'https://docs.google.com/forms/d/YOUR_CRYPTO_FORM_ID/viewform',
       available: true, // Available globally
       comingSoon: false,
 
@@ -149,10 +149,18 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
     }
 
     // Open Google Form in new tab with user data pre-filled
+    // Google Forms pre-fill format: add ?usp=pp_url&entry.FIELD_ID=VALUE
     const formUrl = new URL(option.formUrl);
+    
+    // Add pre-fill parameters (you'll need to update these with actual Google Form entry IDs)
+    // Example: formUrl.searchParams.append('entry.123456789', userId || ''); // User ID field
+    // Example: formUrl.searchParams.append('entry.987654321', userBalance.balance.toString()); // RC Balance field
+    
+    // For now, we'll append as URL parameters for reference
     formUrl.searchParams.append('userId', userId || '');
-    formUrl.searchParams.append('method', option.id);
+    formUrl.searchParams.append('username', userBalance?.username || '');
     formUrl.searchParams.append('currentCoins', userBalance.balance.toString());
+    formUrl.searchParams.append('method', option.id);
     
     window.open(formUrl.toString(), '_blank');
   };
