@@ -12,7 +12,7 @@ import AnalyticsDashboardPage from "@/pages/analytics-dashboard";
 import PerformanceDashboardPage from "@/pages/performance-dashboard";
 import RedeemPage from "@/pages/redeem";
 import BrandPortal from "@/pages/brand-portal";
-import MLFraudDashboard from "@/pages/MLFraudDashboard";
+
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -29,7 +29,7 @@ function Router() {
         <RedeemPage userId="demo-user" />
       </Route>
       <Route path="/brand-portal" component={BrandPortal} />
-      <Route path="/ml-fraud-dashboard" component={MLFraudDashboard} />
+
       <Route component={NotFound} />
     </Switch>
   );

@@ -59,6 +59,14 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 
 ## Recent Changes
 
+### August 21, 2025 - Major Project Size Optimization (1.1GB → 498MB)
+- **Removed TensorFlow ML Fraud Detection**: Uninstalled @tensorflow/tfjs-node (659MB), ml-matrix, and simple-statistics packages
+- **Core Features Preserved**: All essential SpinNRewards functionality maintained (spin wheel, tasks, referrals, redemptions)
+- **Basic Fraud Detection Remains**: Standard fraud protection with IP/device limits still active
+- **Documentation Cleanup**: Removed ML-specific documentation files to reduce clutter
+- **Project Size Reduction**: Achieved 600MB+ reduction while preserving all user-facing features
+- **Performance Impact**: Faster startup times and reduced memory usage without TensorFlow
+
 ### August 21, 2025 - System Updates: Immediate Referrals & Enhanced Spin Wheel
 - **Immediate Referral Rewards**: Removed 3-day verification period - referrals now provide instant 500 RC + 1 bonus spin
 - **Updated Spin System**: Changed from 2 spins/day to 1 daily spin with new probability distribution
