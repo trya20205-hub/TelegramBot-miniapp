@@ -100,7 +100,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://docs.google.com/forms/d/YOUR_MOBILE_FORM_ID/viewform',
+      formUrl: 'https://forms.gle/HgHXypj4S3k6nLb2A',
       available: currency.code === 'INR', // Only available in India
 
     },
@@ -112,7 +112,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://docs.google.com/forms/d/YOUR_GIFTCARD_FORM_ID/viewform',
+      formUrl: 'https://forms.gle/R3TtAbYrLcKzn15S6',
       available: true, // Available globally
 
     },
@@ -124,7 +124,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 1200 : Math.ceil(1200 * currency.rate),
       minCoins: 120000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://docs.google.com/forms/d/YOUR_CRYPTO_FORM_ID/viewform',
+      formUrl: 'https://forms.gle/JBcuZJHmMjiNqT1E7',
       available: true, // Available globally
       comingSoon: false,
 

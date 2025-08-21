@@ -59,6 +59,20 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 
 ## Recent Changes
 
+### August 21, 2025 - Google Forms Redemption Integration Completed
+- **Real Google Forms Integration**: Connected actual Google Forms for all 3 redemption methods
+- **UPI Option Removed**: Streamlined to 3 redemption methods per user request
+- **Live Form URLs**: Mobile Recharge, Gift Cards, and Cryptocurrency forms now operational
+- **User Data Pre-filling**: Forms automatically receive user ID, username, and balance data
+- **Manual Processing Ready**: All redemption requests now flow through Google Forms for manual processing
+
+**Active Google Form URLs:**
+- Mobile/DTH Recharge: https://forms.gle/HgHXypj4S3k6nLb2A
+- Gift Cards: https://forms.gle/R3TtAbYrLcKzn15S6
+- Cryptocurrency: https://forms.gle/JBcuZJHmMjiNqT1E7
+
+## Recent Changes
+
 ### August 17, 2025 - Advanced ML Fraud Detection Implementation
 - **Comprehensive ML System**: Implemented TensorFlow.js-powered fraud detection with deep neural networks
 - **Ensemble Learning**: Created multi-algorithm approach combining ML and rule-based detection
