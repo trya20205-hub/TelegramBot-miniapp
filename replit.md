@@ -5,9 +5,9 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 
 ## Core Features
 - **Daily Check-In**: 7-day streak system (50-1000 RC + bonus spin on day 7)
-- **Spin Wheel**: 2 daily spins with 8-hour intervals, probability-based rewards (0-1500 RC)
+- **Spin Wheel**: 1 daily spin only, probability-based rewards (0-1000 RC)
 - **Task System**: Telegram channel verification with bot-based auto-verification
-- **Referral System**: 500 RC + bonus spin per referral, monthly leaderboards
+- **Referral System**: 500 RC + bonus spin per referral (instant verification), monthly leaderboards
 - **Redemption**: UPI/Mobile (₹300/₹200), gift cards (₹200+), cryptocurrency (₹1200+)
 - **Anti-Fraud**: IP limits (3), device limits (2), automated detection
 
@@ -54,10 +54,17 @@ A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily
 - RC structure should be clearly visible in wheel interface
 - **No probability/reward chances sections** - Keep interface clean without showing odds
 - **No "possible rewards" sections** - Focus on direct wheel interaction only
-- **Confirmed RC Structure**: 0 RC (20%), 300 RC (35%), 500 RC (27%), 800 RC (10%), 1000 RC (5%), 1500 RC (3%)
+- **Updated RC Structure**: 0 RC "Try Again" (20%), 100 RC (35%), 300 RC (28%), 500 RC (10%), 800 RC (5%), 1000 RC (2%)
 - **Monthly Referral Contest**: Minimum 20 successful referrals to qualify, rewards: 1st (50,000 RC), 2nd (30,000 RC), 3rd (15,000 RC)
 
 ## Recent Changes
+
+### August 21, 2025 - System Updates: Immediate Referrals & Enhanced Spin Wheel
+- **Immediate Referral Rewards**: Removed 3-day verification period - referrals now provide instant 500 RC + 1 bonus spin
+- **Updated Spin System**: Changed from 2 spins/day to 1 daily spin with new probability distribution
+- **Enhanced Leaderboard**: Shows top 10 users but only top 3 receive monthly contest prizes
+- **New Spin Probabilities**: 0 RC (20%), 100 RC (35%), 300 RC (28%), 500 RC (10%), 800 RC (5%), 1000 RC (2%)
+- **Updated Google Forms Integration**: Maintained 3 redemption methods (Mobile/DTH, Gift Cards, Cryptocurrency)
 
 ### August 21, 2025 - Google Forms Redemption Integration Completed
 - **Real Google Forms Integration**: Connected actual Google Forms for all 3 redemption methods

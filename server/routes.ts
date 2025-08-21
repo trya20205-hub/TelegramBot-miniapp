@@ -253,27 +253,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "User not found" });
       }
       
-      // Check daily spin limit
+      // Check daily spin limit (1 spin per day)
       const todaySpins = await storage.getUserSpinsToday(userId);
       const regularSpins = todaySpins.filter(spin => !spin.isBonus);
       
-      if (regularSpins.length >= 2) {
-        return res.status(400).json({ error: "Daily spin limit reached" });
-      }
-      
-      // Check cooldown (8 hours between spins)
-      if (regularSpins.length > 0) {
-        const lastSpin = regularSpins[0];
-        const timeDiff = Date.now() - lastSpin.spinDate.getTime();
-        const cooldownMs = 8 * 60 * 60 * 1000; // 8 hours
-        
-        if (timeDiff < cooldownMs) {
-          const remaining = cooldownMs - timeDiff;
-          return res.status(400).json({ 
-            error: "Spin on cooldown", 
-            remainingMs: remaining 
-          });
-        }
+      if (regularSpins.length >= 1) {
+        return res.status(400).json({ error: "Daily spin limit reached. Come back tomorrow!" });
       }
       
       // Calculate reward
@@ -320,9 +305,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json({
         spinsToday: regularSpins.length,
-        maxSpins: 2,
-        nextSpinTime,
-        canSpin: regularSpins.length < 2 && (!nextSpinTime || new Date() >= nextSpinTime)
+        maxSpins: 1,
+        nextSpinTime: regularSpins.length > 0 ? new Date(new Date().setHours(24, 0, 0, 0)) : null,
+        canSpin: regularSpins.length < 1
       });
     } catch (error) {
       console.error("Get spins error:", error);

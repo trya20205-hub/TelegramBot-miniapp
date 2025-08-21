@@ -236,7 +236,11 @@ export class DatabaseStorage implements IStorage {
   async createReferral(referral: InsertReferral): Promise<Referral> {
     const [newReferral] = await db
       .insert(referrals)
-      .values(referral)
+      .values({
+        ...referral,
+        status: 'verified', // Immediate verification
+        verifiedAt: sql`now()` // Set verification timestamp immediately
+      })
       .returning();
     return newReferral;
   }

@@ -95,13 +95,7 @@ Join now: ${referralLink}`
             </div>
           </div>
           
-          {stats.pending > 0 && (
-            <div className="mt-3 p-2 bg-yellow-900/20 rounded-lg border border-yellow-600/50">
-              <p className="text-xs text-yellow-300 text-center" data-testid="pending-referrals">
-                {stats.pending} referrals pending verification (3-day waiting period)
-              </p>
-            </div>
-          )}
+
         </CardContent>
       </Card>
 
@@ -112,15 +106,15 @@ Join now: ${referralLink}`
           <div className="space-y-2">
             <div className="flex justify-between items-center">
               <span className="text-sm">Each friend joins:</span>
-              <span className="font-semibold text-gold" data-testid="referral-reward-amount">+1,500 RC</span>
+              <span className="font-semibold text-gold" data-testid="referral-reward-amount">+500 RC</span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm">Bonus spin reward:</span>
               <span className="font-semibold text-gold" data-testid="referral-bonus-spin">+1 Extra Spin</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-sm">Verification period:</span>
-              <span className="text-xs text-gray-400" data-testid="referral-verification-period">3 days</span>
+              <span className="text-sm">Verification:</span>
+              <span className="text-xs text-green-400" data-testid="referral-verification-period">Instant</span>
             </div>
           </div>
         </CardContent>

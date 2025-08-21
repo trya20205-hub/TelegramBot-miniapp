@@ -153,17 +153,17 @@ export async function checkFraudRisk(telegramId: string, ipAddress?: string, dev
 export function calculateSpinReward(): { reward: number; type: 'coins' | 'bonus_spin' } {
   const random = Math.random();
   
-  // Exact probability distribution: 0 RC (20%), 300 RC (35%), 500 RC (27%), 800 RC (10%), 1000 RC (5%), 1500 RC (3%)
-  if (random < 0.03) { // 3% chance
-    return { reward: 1500, type: 'coins' };
-  } else if (random < 0.08) { // 5% chance (3% + 5%)
+  // Updated probability distribution: 0 RC (20%), 100 RC (35%), 300 RC (28%), 500 RC (10%), 800 RC (5%), 1000 RC (2%)
+  if (random < 0.02) { // 2% chance
     return { reward: 1000, type: 'coins' };
-  } else if (random < 0.18) { // 10% chance (8% + 10%)
+  } else if (random < 0.07) { // 5% chance (2% + 5%)
     return { reward: 800, type: 'coins' };
-  } else if (random < 0.45) { // 27% chance (18% + 27%)
+  } else if (random < 0.17) { // 10% chance (7% + 10%)
     return { reward: 500, type: 'coins' };
-  } else if (random < 0.80) { // 35% chance (45% + 35%)
+  } else if (random < 0.45) { // 28% chance (17% + 28%)
     return { reward: 300, type: 'coins' };
+  } else if (random < 0.80) { // 35% chance (45% + 35%)
+    return { reward: 100, type: 'coins' };
   } else { // 20% chance (remaining)
     return { reward: 0, type: 'coins' };
   }

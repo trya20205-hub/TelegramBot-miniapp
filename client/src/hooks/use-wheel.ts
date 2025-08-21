@@ -8,12 +8,12 @@ interface WheelSegment {
 }
 
 const wheelSegments: WheelSegment[] = [
-  { color: '#FFD700', text: '1500', reward: 1500, probability: 0.03 },      // Brilliant Gold - Jackpot (3%)
-  { color: '#FF4757', text: '1000', reward: 1000, probability: 0.05 },      // Vibrant Red - High (5%)
-  { color: '#FF6B35', text: '800', reward: 800, probability: 0.10 },        // Orange Flame - Medium-High (10%)
-  { color: '#2E86DE', text: '500', reward: 500, probability: 0.27 },        // Electric Blue - Medium (27%)
-  { color: '#26D0CE', text: '300', reward: 300, probability: 0.35 },        // Turquoise - Low-Medium (35%)
-  { color: '#A55EEA', text: '0', reward: 0, probability: 0.20 }             // Purple - No reward (20%)
+  { color: '#FFD700', text: '1000', reward: 1000, probability: 0.02 },      // Brilliant Gold - Jackpot (2%)
+  { color: '#FF4757', text: '800', reward: 800, probability: 0.05 },        // Vibrant Red - High (5%)
+  { color: '#FF6B35', text: '500', reward: 500, probability: 0.10 },        // Orange Flame - Medium-High (10%)
+  { color: '#2E86DE', text: '300', reward: 300, probability: 0.28 },        // Electric Blue - Medium (28%)
+  { color: '#26D0CE', text: '100', reward: 100, probability: 0.35 },        // Turquoise - Low-Medium (35%)
+  { color: '#A55EEA', text: 'Try Again', reward: 0, probability: 0.20 }     // Purple - No reward (20%)
 ];
 
 // Helper functions for color manipulation

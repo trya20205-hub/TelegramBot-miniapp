@@ -65,8 +65,8 @@ export const referrals = pgTable("referrals", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   referrerId: varchar("referrer_id").notNull().references(() => users.id),
   referredId: varchar("referred_id").notNull().references(() => users.id),
-  status: varchar("status").notNull().default('pending'), // 'pending', 'verified', 'rejected'
-  reward: integer("reward").notNull().default(1500),
+  status: varchar("status").notNull().default('verified'), // 'verified' immediately - no verification period
+  reward: integer("reward").notNull().default(500),
   bonusSpins: integer("bonus_spins").notNull().default(1),
   createdAt: timestamp("created_at").notNull().default(sql`now()`),
   verifiedAt: timestamp("verified_at")
