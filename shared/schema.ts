@@ -43,9 +43,12 @@ export const tasks = pgTable("tasks", {
   title: text("title").notNull(),
   description: text("description"),
   taskType: varchar("task_type").notNull(), // 'telegram_join', 'daily_checkin', 'referral'
+  category: varchar("category").notNull().default('internal'), // 'internal', 'external'
   reward: integer("reward").notNull(),
   bonusSpins: integer("bonus_spins").notNull().default(0),
   channelUsername: text("channel_username"), // For telegram join tasks
+  externalUrl: text("external_url"), // For external tasks (surveys, app installs, etc.)
+  provider: varchar("provider"), // 'cpalead', 'lootably', 'adgem', etc.
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().default(sql`now()`)
 });
