@@ -74,17 +74,17 @@ export default function Leaderboard({ userId }: LeaderboardProps) {
             <div className="bg-yellow-600/20 rounded-lg p-2" data-testid="prize-first">
               <div className="text-lg">🥇</div>
               <div className="font-semibold">1st Place</div>
-              <div className="text-gold">50,000 RC</div>
+              <div className="text-gold font-bold">50,000 RC</div>
             </div>
             <div className="bg-gray-600/20 rounded-lg p-2" data-testid="prize-second">
               <div className="text-lg">🥈</div>
               <div className="font-semibold">2nd Place</div>
-              <div className="text-gray-300">30,000 RC</div>
+              <div className="text-gray-200 font-bold">30,000 RC</div>
             </div>
             <div className="bg-orange-600/20 rounded-lg p-2" data-testid="prize-third">
               <div className="text-lg">🥉</div>
               <div className="font-semibold">3rd Place</div>
-              <div className="text-orange-400">15,000 RC</div>
+              <div className="text-orange-400 font-bold">15,000 RC</div>
             </div>
           </div>
           <div className="text-center text-xs text-blue-300 mt-3">
