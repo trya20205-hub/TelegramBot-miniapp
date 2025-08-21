@@ -143,61 +143,7 @@ export const contests = pgTable("contests", {
   isActive: boolean("is_active").notNull().default(true)
 });
 
-// SOCIAL CONNECTION NETWORK SCHEMA
-// ================================
 
-// Social connections table for friend requests and connections
-export const socialConnections = pgTable("social_connections", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  requesterId: varchar("requester_id").notNull().references(() => users.id),
-  receiverId: varchar("receiver_id").notNull().references(() => users.id),
-  status: varchar("status").notNull().default('pending'), // 'pending', 'accepted', 'rejected', 'blocked'
-  connectionType: varchar("connection_type").notNull().default('friend'), // 'friend', 'challenge_partner'
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`)
-});
-
-// Social challenges table for group competitions
-export const socialChallenges = pgTable("social_challenges", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  creatorId: varchar("creator_id").notNull().references(() => users.id),
-  title: text("title").notNull(),
-  description: text("description"),
-  challengeType: varchar("challenge_type").notNull(), // 'spin_count', 'daily_streak', 'task_completion', 'rc_earning'
-  goalTarget: integer("goal_target").notNull(), // Target number (spins, days, tasks, RC)
-  duration: integer("duration").notNull(), // Duration in days
-  reward: integer("reward").notNull(), // RC reward for winner
-  maxParticipants: integer("max_participants").notNull().default(10),
-  isPrivate: boolean("is_private").notNull().default(false), // Private challenges only for friends
-  status: varchar("status").notNull().default('active'), // 'active', 'completed', 'cancelled'
-  startDate: timestamp("start_date").notNull().default(sql`now()`),
-  endDate: timestamp("end_date").notNull(),
-  createdAt: timestamp("created_at").notNull().default(sql`now()`),
-  updatedAt: timestamp("updated_at").notNull().default(sql`now()`)
-});
-
-// Challenge participants table
-export const challengeParticipants = pgTable("challenge_participants", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  challengeId: varchar("challenge_id").notNull().references(() => socialChallenges.id),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  progress: integer("progress").notNull().default(0), // Current progress towards goal
-  isCompleted: boolean("is_completed").notNull().default(false),
-  completedAt: timestamp("completed_at"),
-  rank: integer("rank"), // Final rank when challenge completes
-  rewardClaimed: boolean("reward_claimed").notNull().default(false),
-  joinedAt: timestamp("joined_at").notNull().default(sql`now()`)
-});
-
-// Challenge progress tracking for real-time leaderboards
-export const challengeProgress = pgTable("challenge_progress", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  challengeId: varchar("challenge_id").notNull().references(() => socialChallenges.id),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  progressType: varchar("progress_type").notNull(), // 'spin', 'task', 'daily_check', 'rc_earned'
-  amount: integer("amount").notNull(), // Amount added to progress
-  recordedAt: timestamp("recorded_at").notNull().default(sql`now()`)
-});
 
 // Relations
 export const usersRelations = relations(users, ({ many, one }) => ({
@@ -787,37 +733,7 @@ export type InsertQuizQuestion = z.infer<typeof insertQuizQuestionSchema>;
 export type SocialVerification = typeof socialVerifications.$inferSelect;
 export type InsertSocialVerification = z.infer<typeof insertSocialVerificationSchema>;
 
-// Social Connection Network Types
-export const insertSocialConnectionSchema = createInsertSchema(socialConnections).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true
-});
 
-export const insertSocialChallengeSchema = createInsertSchema(socialChallenges).omit({
-  id: true,
-  createdAt: true,
-  updatedAt: true
-});
-
-export const insertChallengeParticipantSchema = createInsertSchema(challengeParticipants).omit({
-  id: true,
-  joinedAt: true
-});
-
-export const insertChallengeProgressSchema = createInsertSchema(challengeProgress).omit({
-  id: true,
-  recordedAt: true
-});
-
-export type SocialConnection = typeof socialConnections.$inferSelect;
-export type InsertSocialConnection = z.infer<typeof insertSocialConnectionSchema>;
-export type SocialChallenge = typeof socialChallenges.$inferSelect;
-export type InsertSocialChallenge = z.infer<typeof insertSocialChallengeSchema>;
-export type ChallengeParticipant = typeof challengeParticipants.$inferSelect;
-export type InsertChallengeParticipant = z.infer<typeof insertChallengeParticipantSchema>;
-export type ChallengeProgress = typeof challengeProgress.$inferSelect;
-export type InsertChallengeProgress = z.infer<typeof insertChallengeProgressSchema>;
 
 // Analytics Schema
 export const analyticsEvents = pgTable("analytics_events", {

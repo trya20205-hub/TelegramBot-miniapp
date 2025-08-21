@@ -33,7 +33,7 @@ import { taskVerificationService } from "./task-verification";
 import { analyticsService } from "./analytics";
 import { cacheService } from "./cache";
 import { brandService } from './brandService';
-import { socialService } from './social-service';
+
 import { 
   insertBrandSchema, 
   insertCampaignSchema, 
@@ -1597,104 +1597,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ==========================================
-  // SOCIAL CONNECTION NETWORK ROUTES
-  // ==========================================
 
-  // Friend management
-  app.post('/api/friends/request', async (req, res) => {
-    try {
-      const { requesterId, receiverId } = req.body;
-      const connection = await socialService.sendFriendRequest(requesterId, receiverId);
-      res.json(connection);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  app.post('/api/friends/respond', async (req, res) => {
-    try {
-      const { connectionId, response } = req.body;
-      const connection = await socialService.respondToFriendRequest(connectionId, response);
-      res.json(connection);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  app.get('/api/friends/:userId', async (req, res) => {
-    try {
-      const { userId } = req.params;
-      const friends = await socialService.getFriends(userId);
-      res.json({ friends });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.get('/api/friends/:userId/pending', async (req, res) => {
-    try {
-      const { userId } = req.params;
-      const requests = await socialService.getPendingRequests(userId);
-      res.json({ requests });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // Challenge management
-  app.post('/api/challenges', async (req, res) => {
-    try {
-      const challenge = req.body;
-      const newChallenge = await socialService.createChallenge(challenge);
-      res.json(newChallenge);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  app.get('/api/challenges/:userId', async (req, res) => {
-    try {
-      const { userId } = req.params;
-      const includePrivate = req.query.private === 'true';
-      const challenges = await socialService.getChallenges(userId, includePrivate);
-      res.json({ challenges });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  app.post('/api/challenges/:challengeId/join', async (req, res) => {
-    try {
-      const { challengeId } = req.params;
-      const { userId } = req.body;
-      const participant = await socialService.joinChallenge(challengeId, userId);
-      res.json(participant);
-    } catch (error: any) {
-      res.status(400).json({ error: error.message });
-    }
-  });
-
-  app.get('/api/challenges/:challengeId/leaderboard', async (req, res) => {
-    try {
-      const { challengeId } = req.params;
-      const leaderboard = await socialService.getChallengeLeaderboard(challengeId);
-      res.json({ leaderboard });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // User search
-  app.get('/api/users/search', async (req, res) => {
-    try {
-      const { q: query, userId } = req.query;
-      const users = await socialService.searchUsers(query as string, userId as string);
-      res.json({ users });
-    } catch (error: any) {
-      res.status(500).json({ error: error.message });
-    }
-  });
 
   return httpServer;
 }
