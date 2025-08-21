@@ -29,8 +29,8 @@ export default function Leaderboard({ userId }: LeaderboardProps) {
     refetchInterval: 30000,
   });
 
-  const leaderboard: LeaderboardUser[] = leaderboardData?.leaderboard || [];
-  const userRank = userRankData?.rank || 0;
+  const leaderboard: LeaderboardUser[] = (leaderboardData as any)?.leaderboard || [];
+  const userRank = (userRankData as any)?.rank || 0;
 
   const formatName = (user: LeaderboardUser) => {
     if (user.username) return `@${user.username}`;

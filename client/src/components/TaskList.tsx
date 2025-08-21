@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { RCAnimation } from "@/components/ui/rc-animation";
 
 interface Task {
   id: string;
@@ -34,6 +35,8 @@ interface TaskListProps {
 export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
   const { toast } = useToast();
   const [verifyingTask, setVerifyingTask] = useState<string | null>(null);
+  const [showAnimation, setShowAnimation] = useState(false);
+  const [animationAmount, setAnimationAmount] = useState(0);
 
   // Fetch tasks
   const { data: tasksData } = useQuery({
@@ -51,6 +54,10 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
     mutationFn: () => apiRequest('POST', '/api/checkin', { userId }),
     onSuccess: (response) => {
       response.json().then((data) => {
+        // Trigger animation for daily check-in reward
+        setAnimationAmount(data.reward);
+        setShowAnimation(true);
+        
         toast({
           title: "Daily Check-in Complete! ✅",
           description: `+${data.reward} RC earned. Streak: ${data.streak} days`,
@@ -75,6 +82,10 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
     onSuccess: (response, variables) => {
       response.json().then((data) => {
         if (data.verified) {
+          // Trigger animation for task completion reward
+          setAnimationAmount(data.reward);
+          setShowAnimation(true);
+          
           toast({
             title: "Task Completed! ✅",
             description: `+${data.reward} RC earned`,
@@ -248,6 +259,14 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
           </CardContent>
         </Card>
       )}
+      
+      {/* RC Animation */}
+      <RCAnimation 
+        amount={animationAmount}
+        trigger={showAnimation}
+        source="Task Completed"
+        onComplete={() => setShowAnimation(false)}
+      />
     </div>
   );
 }

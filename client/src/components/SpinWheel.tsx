@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useWheel } from "@/hooks/use-wheel";
+import { RCAnimation } from "@/components/ui/rc-animation";
 
 interface SpinWheelProps {
   userId?: string;
@@ -37,6 +38,8 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [isSpinning, setIsSpinning] = useState(false);
   const [lastResult, setLastResult] = useState<SpinResult | null>(null);
+  const [showAnimation, setShowAnimation] = useState(false);
+  const [animationAmount, setAnimationAmount] = useState(0);
   
   const { drawWheel, spinWheel } = useWheel(canvasRef);
 
@@ -56,6 +59,12 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
         setLastResult(data);
         onCoinsUpdate?.();
         refetchSpinStatus();
+        
+        // Trigger animation for any reward > 0
+        if (data.result.reward > 0) {
+          setAnimationAmount(data.result.reward);
+          setShowAnimation(true);
+        }
         
         if (data.result.type === 'coins') {
           toast({
@@ -225,7 +234,13 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
         </Card>
       )}
 
-
+      {/* RC Animation */}
+      <RCAnimation 
+        amount={animationAmount}
+        trigger={showAnimation}
+        source="Spin Wheel"
+        onComplete={() => setShowAnimation(false)}
+      />
     </div>
   );
 }

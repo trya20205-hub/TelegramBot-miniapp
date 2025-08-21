@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { RCAnimation } from "@/components/ui/rc-animation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -34,14 +35,14 @@ export default function ReferralSystem({ userId, referralCode }: ReferralSystemP
     enabled: !!userId,
   });
 
-  const stats: ReferralStats = referralData?.stats || {
+  const stats: ReferralStats = (referralData as any)?.stats || {
     total: 0,
     verified: 0,
     pending: 0,
     totalEarnings: 0
   };
 
-  const referrals: Referral[] = referralData?.referrals || [];
+  const referrals: Referral[] = (referralData as any)?.referrals || [];
 
   const referralLink = referralCode 
     ? `https://t.me/RewardCoinBot?start=${referralCode}`
