@@ -3,6 +3,16 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from 'ws';
 import { storage } from "./storage";
 import { 
+  users,
+  tasks,
+  spins,
+  userTasks,
+  referrals,
+  fraudDetection,
+  redemptions,
+  taskSubmissions,
+  taskVerificationRules,
+  quizQuestions,
   chatMessages,
   communityPosts,
   postLikes,
