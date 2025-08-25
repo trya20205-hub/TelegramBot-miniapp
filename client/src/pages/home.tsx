@@ -5,6 +5,7 @@ import SpinWheel from "@/components/SpinWheel";
 import TaskList from "@/components/TaskList";
 import ReferralSystem from "@/components/ReferralSystem";
 import Leaderboard from "@/components/Leaderboard";
+import { getTelegramWebApp, getTelegramUser, initTelegramWebApp } from "@/lib/telegram";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,33 +23,6 @@ interface User {
   referralCode: string;
 }
 
-interface TelegramUser {
-  id: number;
-  first_name: string;
-  last_name?: string;
-  username?: string;
-}
-
-declare global {
-  interface Window {
-    Telegram?: {
-      WebApp: {
-        ready: () => void;
-        initDataUnsafe: {
-          user?: TelegramUser;
-          start_param?: string;
-        };
-        expand: () => void;
-        MainButton: {
-          text: string;
-          show: () => void;
-          hide: () => void;
-          onClick: (callback: () => void) => void;
-        };
-      };
-    };
-  }
-}
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState<'spin' | 'tasks' | 'friends' | 'leaderboard'>('spin');
@@ -57,16 +31,16 @@ export default function Home() {
 
   // Initialize Telegram WebApp
   useEffect(() => {
-    if (window.Telegram?.WebApp) {
-      const tg = window.Telegram.WebApp;
-      tg.ready();
-      tg.expand();
+    try {
+      // Initialize Telegram WebApp
+      initTelegramWebApp();
+      
+      const webApp = getTelegramWebApp();
+      const telegramUser = getTelegramUser();
+      
+      if (webApp && telegramUser) {
+        const referralCode = webApp.initDataUnsafe.start_param;
 
-      // Get user data from Telegram
-      const telegramUser = tg.initDataUnsafe.user;
-      const referralCode = tg.initDataUnsafe.start_param;
-
-      if (telegramUser) {
         // Authenticate with backend
         fetch('/api/auth/telegram', {
           method: 'POST',
@@ -86,6 +60,18 @@ export default function Home() {
         })
         .catch(console.error);
       }
+    } catch (error) {
+      console.error('Error initializing Telegram WebApp:', error);
+      // Fallback: create a mock user for development
+      setUser({
+        id: 'dev-user',
+        telegramId: '12345',
+        username: 'dev_user',
+        firstName: 'Dev',
+        coins: 1000,
+        level: 1,
+        referralCode: 'DEV123'
+      });
     }
   }, []);
 
