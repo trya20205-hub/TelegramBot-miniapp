@@ -29,9 +29,6 @@ import {
   type RedemptionAudit
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
-import { users } from "@shared/schema";
-import { cacheService } from "./cache";
 import { eq, desc, count, sql, and, ilike } from "drizzle-orm";
 import { 
   handleStart, 
@@ -762,7 +759,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const status = req.query.status as string;
       const limit = parseInt(req.query.limit as string) || 50;
       
-      let query = db
+      const whereCondition = status ? eq(redemptions.status, status) : undefined;
+      
+      const redemptionsList = await db
         .select({
           redemption: redemptions,
           user: {
@@ -774,14 +773,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
         .from(redemptions)
         .leftJoin(users, eq(redemptions.userId, users.id))
+        .where(whereCondition)
         .orderBy(desc(redemptions.createdAt))
         .limit(limit);
-      
-      if (status) {
-        query = query.where(eq(redemptions.status, status));
-      }
-      
-      const redemptionsList = await query;
       
       res.json({ redemptions: redemptionsList });
     } catch (error) {
@@ -846,18 +840,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const data = advancedTaskSubmissionSchema.parse(req.body);
       
-      // Check fraud risk before processing
-      const fraudRisk = await fraudDetectionService.assessRisk(
-        data.userId,
-        req.ip,
-        req.headers['user-agent'] || '',
-        'task_completion'
-      );
-
-      if (fraudRisk.riskScore > 80) {
+      // Basic fraud check
+      const user = await storage.getUser(data.userId);
+      if (!user || user.isBanned) {
         return res.status(403).json({ 
-          error: "Account flagged for review",
-          riskScore: fraudRisk.riskScore 
+          error: "Account flagged for review" 
         });
       }
 
@@ -924,7 +911,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (user) {
             await storage.updateUserCoins(
               updatedSubmission.userId,
-              user.coins + task[0].rewardCoins
+              user.coins + task[0].reward
             );
 
             // Mark reward as claimed

@@ -162,7 +162,10 @@ export async function checkFraudRisk(telegramId: string, ipAddress?: string, dev
         riskType: risk.type,
         riskLevel: risk.level,
         details: risk.details,
-        action: risk.level === 'high' ? 'temporary_ban' : 'warning'
+        action: risk.level === 'high' ? 'temporary_ban' : 'warning',
+        actionTaken: false,
+        resolvedAt: null,
+        resolvedBy: null
       });
     }
   }
