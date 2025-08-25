@@ -11,7 +11,16 @@ import { eq, desc, and, gte, lte, count, sql } from "drizzle-orm";
 import { cacheService } from "./cache";
 import { QueryOptimizer } from "./performance";
 
+// Transaction helper for atomic operations
+interface TransactionContext {
+  db: typeof db;
+}
+
 export interface IStorage {
+  // Transaction-safe operations
+  atomicSpinOperation(userId: string, spinData: { reward: number; rewardType: string }): Promise<{ spin: Spin; newBalance: number }>;
+  atomicTaskCompletion(userId: string, taskId: string, reward: number): Promise<{ userTask: UserTask; newBalance: number }>;
+  atomicCheckinOperation(userId: string, streak: number, reward: number): Promise<{ checkin: DailyCheckin; newBalance: number }>;
   // User operations
   getUser(id: string): Promise<User | undefined>;
   getUserByTelegramId(telegramId: string): Promise<User | undefined>;
@@ -19,6 +28,7 @@ export interface IStorage {
   createUser(user: InsertUser): Promise<User>;
   updateUser(userId: string, updates: Partial<User>): Promise<User>;
   updateUserCoins(userId: string, coins: number): Promise<void>;
+  safeUpdateUserCoins(userId: string, coins: number): Promise<{ success: boolean; newBalance: number; error?: string }>;
   
   // Spin operations
   getUserSpinsToday(userId: string): Promise<Spin[]>;
@@ -115,6 +125,221 @@ export class DatabaseStorage implements IStorage {
     // Invalidate user cache
     await cacheService.del(`user:${userId}`);
     await cacheService.del(`user-balance:${userId}`);
+  }
+
+  // TRANSACTION-SAFE: Safe coin update with validation
+  async safeUpdateUserCoins(userId: string, coins: number): Promise<{ success: boolean; newBalance: number; error?: string }> {
+    try {
+      // Validate inputs
+      if (!userId || coins < 0) {
+        return { success: false, newBalance: 0, error: "Invalid input: coins cannot be negative" };
+      }
+
+      // Get current user to verify existence
+      const user = await this.getUser(userId);
+      if (!user) {
+        return { success: false, newBalance: 0, error: "User not found" };
+      }
+
+      // Update with validation
+      const [updatedUser] = await db
+        .update(users)
+        .set({ 
+          coins,
+          updatedAt: sql`now()`
+        })
+        .where(eq(users.id, userId))
+        .returning();
+
+      if (!updatedUser) {
+        return { success: false, newBalance: user.coins, error: "Failed to update balance" };
+      }
+
+      // Invalidate cache
+      await cacheService.del(`user:${userId}`);
+      await cacheService.del(`user-balance:${userId}`);
+
+      return { success: true, newBalance: updatedUser.coins };
+    } catch (error) {
+      console.error("Safe coin update failed:", error);
+      return { success: false, newBalance: 0, error: "Database error occurred" };
+    }
+  }
+
+  // TRANSACTION-SAFE: Atomic spin operation
+  async atomicSpinOperation(userId: string, spinData: { reward: number; rewardType: string }): Promise<{ spin: Spin; newBalance: number }> {
+    return await db.transaction(async (tx) => {
+      try {
+        // Get current user
+        const [user] = await tx.select().from(users).where(eq(users.id, userId));
+        if (!user) {
+          throw new Error("User not found");
+        }
+
+        // Create spin record first
+        const [spin] = await tx
+          .insert(spins)
+          .values({
+            userId,
+            reward: spinData.reward,
+            rewardType: spinData.rewardType,
+            isBonus: false
+          })
+          .returning();
+
+        // Update user coins if reward is coins
+        let newBalance = user.coins;
+        if (spinData.rewardType === 'coins') {
+          newBalance = user.coins + spinData.reward;
+          
+          const [updatedUser] = await tx
+            .update(users)
+            .set({ 
+              coins: newBalance,
+              updatedAt: sql`now()`
+            })
+            .where(eq(users.id, userId))
+            .returning();
+
+          if (!updatedUser) {
+            throw new Error("Failed to update user balance");
+          }
+        }
+
+        // COMPREHENSIVE CACHE INVALIDATION - Spin Operation
+        await Promise.all([
+          cacheService.del(`user:${userId}`),
+          cacheService.del(`user-balance:${userId}`),
+          cacheService.del(`user-spins:${userId}`),
+          cacheService.del(`user-rank:${userId}`),
+          cacheService.del(`leaderboard`),
+          cacheService.del(`daily-stats`)
+        ]);
+
+        return { spin, newBalance };
+      } catch (error) {
+        console.error("Atomic spin operation failed:", error);
+        throw error; // This will trigger rollback
+      }
+    });
+  }
+
+  // TRANSACTION-SAFE: Atomic task completion
+  async atomicTaskCompletion(userId: string, taskId: string, reward: number): Promise<{ userTask: UserTask; newBalance: number }> {
+    return await db.transaction(async (tx) => {
+      try {
+        // Get current user
+        const [user] = await tx.select().from(users).where(eq(users.id, userId));
+        if (!user) {
+          throw new Error("User not found");
+        }
+
+        // Check if task already completed
+        const existingCompletion = await tx
+          .select()
+          .from(userTasks)
+          .where(and(eq(userTasks.userId, userId), eq(userTasks.taskId, taskId)));
+
+        if (existingCompletion.length > 0) {
+          throw new Error("Task already completed");
+        }
+
+        // Create task completion
+        const [userTask] = await tx
+          .insert(userTasks)
+          .values({
+            userId,
+            taskId,
+            verified: true, // Auto-verify for simplicity
+            completedAt: sql`now()`,
+            verifiedAt: sql`now()`
+          })
+          .returning();
+
+        // Update user coins
+        const newBalance = user.coins + reward;
+        const [updatedUser] = await tx
+          .update(users)
+          .set({ 
+            coins: newBalance,
+            updatedAt: sql`now()`
+          })
+          .where(eq(users.id, userId))
+          .returning();
+
+        if (!updatedUser) {
+          throw new Error("Failed to update user balance");
+        }
+
+        // COMPREHENSIVE CACHE INVALIDATION - Task Completion
+        await Promise.all([
+          cacheService.del(`user:${userId}`),
+          cacheService.del(`user-balance:${userId}`),
+          cacheService.del(`user-tasks:${userId}`),
+          cacheService.del(`user-rank:${userId}`),
+          cacheService.del(`leaderboard`),
+          cacheService.del(`daily-stats`)
+        ]);
+
+        return { userTask, newBalance };
+      } catch (error) {
+        console.error("Atomic task completion failed:", error);
+        throw error; // This will trigger rollback
+      }
+    });
+  }
+
+  // TRANSACTION-SAFE: Atomic daily checkin
+  async atomicCheckinOperation(userId: string, streak: number, reward: number): Promise<{ checkin: DailyCheckin; newBalance: number }> {
+    return await db.transaction(async (tx) => {
+      try {
+        // Get current user
+        const [user] = await tx.select().from(users).where(eq(users.id, userId));
+        if (!user) {
+          throw new Error("User not found");
+        }
+
+        // Create checkin record
+        const [checkin] = await tx
+          .insert(dailyCheckins)
+          .values({
+            userId,
+            streak,
+            reward
+          })
+          .returning();
+
+        // Update user coins
+        const newBalance = user.coins + reward;
+        const [updatedUser] = await tx
+          .update(users)
+          .set({ 
+            coins: newBalance,
+            updatedAt: sql`now()`
+          })
+          .where(eq(users.id, userId))
+          .returning();
+
+        if (!updatedUser) {
+          throw new Error("Failed to update user balance");
+        }
+
+        // COMPREHENSIVE CACHE INVALIDATION - Daily Checkin
+        await Promise.all([
+          cacheService.del(`user:${userId}`),
+          cacheService.del(`user-balance:${userId}`),
+          cacheService.del(`user-checkins:${userId}`),
+          cacheService.del(`user-rank:${userId}`),
+          cacheService.del(`leaderboard`),
+          cacheService.del(`daily-stats`)
+        ]);
+
+        return { checkin, newBalance };
+      } catch (error) {
+        console.error("Atomic checkin operation failed:", error);
+        throw error; // This will trigger rollback
+      }
+    });
   }
 
   async getUserSpinsToday(userId: string): Promise<Spin[]> {
