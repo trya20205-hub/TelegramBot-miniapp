@@ -74,13 +74,13 @@ export default function Home() {
     }
   }, []);
 
-  // Fetch user data with better caching and less frequent refetching
+  // Fetch user data with immediate refresh capability
   const { data: userData, refetch: refetchUser } = useQuery({
     queryKey: ['/api/user', user?.telegramId],
     enabled: !!user?.telegramId,
-    staleTime: 5 * 60 * 1000, // 5 minutes stale time
+    staleTime: 0, // Always consider stale for immediate updates
     refetchInterval: false, // Don't auto-refetch
-    refetchOnWindowFocus: false, // Don't refetch on focus
+    refetchOnWindowFocus: true, // Refetch on focus to get fresh data
   });
 
   // Update user state when data changes
@@ -119,7 +119,7 @@ export default function Home() {
             <div className="flex items-center space-x-4">
               <div className="text-right">
                 <p className="text-sm font-semibold" data-testid="user-coins">{userCoins.toLocaleString()} RC</p>
-                <p className="text-xs text-blue-300" data-testid="user-level">Level {userLevel}</p>
+                <p className="text-xs text-blue-300" data-testid="user-subtitle">Total Earned</p>
               </div>
               <div className="w-10 h-10 bg-gradient-to-r from-telegram to-telegram-light rounded-full flex items-center justify-center border-2 border-telegram neon-glow" data-testid="user-avatar">
                 <span className="text-white font-bold">

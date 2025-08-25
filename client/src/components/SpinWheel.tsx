@@ -61,6 +61,12 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
       const result = response.json() as Promise<SpinResult>;
       result.then((data) => {
         setLastResult(data);
+        
+        // Invalidate all user-related queries to force fresh data
+        queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/user', userId] });
+        
+        // Force refetch of user data
         onCoinsUpdate?.();
         refetchSpinStatus();
         
@@ -73,7 +79,7 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
         if (data.result.type === 'coins') {
           toast({
             title: "Congratulations! 🎉",
-            description: `You won ${data.result.reward} RC!`,
+            description: `You won ${data.result.reward} RC! New balance: ${data.newBalance.toLocaleString()} RC`,
           });
         } else {
           toast({

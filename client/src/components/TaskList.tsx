@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { RCAnimation } from "@/components/ui/rc-animation";
 import { ExternalLink, Users, Calendar } from "lucide-react";
 
@@ -66,6 +66,9 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
           title: "Daily Check-in Complete! ✅",
           description: `+${data.reward} RC earned. Streak: ${data.streak} days`,
         });
+        // Invalidate user queries for immediate balance update
+        queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/user', userId] });
         onCoinsUpdate?.();
         refetchUserTasks();
       });
@@ -92,6 +95,9 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
             title: "Task Completed! ✅",
             description: `+${data.reward} RC earned`,
           });
+          // Invalidate user queries for immediate balance update
+          queryClient.invalidateQueries({ queryKey: ['/api/user'] });
+          queryClient.invalidateQueries({ queryKey: ['/api/user', userId] });
           onCoinsUpdate?.();
         } else {
           toast({
