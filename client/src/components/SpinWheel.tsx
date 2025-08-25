@@ -48,9 +48,10 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
   const { data: spinStatus, refetch: refetchSpinStatus } = useQuery<SpinStatus>({
     queryKey: ['/api/user', userId, 'spins'],
     enabled: !!userId,
-    staleTime: 5000, // 5 seconds stale time
-    refetchInterval: 5000, // Refresh every 5 seconds to update timer
+    staleTime: 1000, // 1 second stale time for real-time updates
+    refetchInterval: 10000, // Refresh every 10 seconds to sync with server
     refetchOnWindowFocus: true,
+    refetchOnMount: true, // Always refetch when component mounts
   });
 
   // Spin mutation
@@ -128,7 +129,7 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
     
     if (diff <= 0) {
       // If time has passed, refetch spin status to check if user can spin again
-      refetchSpinStatus();
+      setTimeout(() => refetchSpinStatus(), 100);
       return "Ready now";
     }
     
