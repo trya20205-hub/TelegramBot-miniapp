@@ -443,11 +443,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Task not found" });
       }
       
-      // Check if already completed AND verified
+      // Check if already completed (verified or not) - prevent race conditions
       const userTasks = await storage.getUserCompletedTasks(userId);
       const alreadyCompleted = userTasks.find(ut => ut.taskId === taskId);
       
-      if (alreadyCompleted && alreadyCompleted.verified) {
+      if (alreadyCompleted) {
         return res.status(400).json({ error: "Task already completed" });
       }
       
@@ -463,11 +463,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         verified = true;
       }
       
-      // Complete task - if it already exists but unverified, delete and recreate
-      if (alreadyCompleted && !alreadyCompleted.verified) {
-        await storage.deleteUserTask(alreadyCompleted.id);
-      }
-      
+      // Complete task - guaranteed to be first completion due to check above
       const userTask = await storage.completeTask({
         userId,
         taskId,
