@@ -124,7 +124,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
       minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
-      formUrl: 'https://forms.gle/JBcuZJHmMjiNqT1E7',
+      formUrl: 'https://forms.gle/7S1N9LtGfBhSqzJT8',
       available: true, // Available globally
 
     }
