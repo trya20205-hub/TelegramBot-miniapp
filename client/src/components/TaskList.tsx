@@ -55,6 +55,12 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
     enabled: !!userId,
   });
 
+  // Fetch daily check-in status
+  const { data: checkinStatusData, refetch: refetchCheckinStatus } = useQuery({
+    queryKey: ['/api/user', userId, 'checkin-status'],
+    enabled: !!userId,
+  });
+
   // Daily checkin mutation
   const checkinMutation = useMutation({
     mutationFn: () => apiRequest('POST', '/api/checkin', { userId }),
@@ -73,6 +79,7 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
         queryClient.resetQueries({ queryKey: ['/api/user'] });
         onCoinsUpdate?.();
         refetchUserTasks();
+        refetchCheckinStatus(); // Also refresh check-in status
       });
     },
     onError: (error: any) => {
@@ -130,7 +137,14 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
     return userTasks.some((ut: UserTask) => ut.taskId === taskId);
   };
 
-  const getTaskStatus = (taskId: string) => {
+  const getTaskStatus = (taskId: string, taskType: string) => {
+    // Handle daily check-in differently - check separate API
+    if (taskType === 'daily_checkin') {
+      const hasCheckedIn = (checkinStatusData as any)?.hasCheckedInToday;
+      return hasCheckedIn ? 'completed' : 'not_started';
+    }
+    
+    // Handle regular tasks
     const userTask = userTasks.find((ut: UserTask) => ut.taskId === taskId);
     if (!userTask) return 'not_started';
     if (userTask.verified) return 'completed';
@@ -181,7 +195,7 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
   const externalTasks = tasks.filter((task: Task) => task.category === 'external');
 
   const TaskCard = ({ task }: { task: Task }) => {
-    const status = getTaskStatus(task.id);
+    const status = getTaskStatus(task.id, task.taskType);
     const isCompleted = status === 'completed';
     const isPending = status === 'pending';
     const isVerifying = verifyingTask === task.id;

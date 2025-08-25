@@ -430,6 +430,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Check if user has checked in today
+  app.get("/api/user/:userId/checkin-status", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const todayCheckin = await storage.getTodayCheckin(userId);
+      res.json({ hasCheckedInToday: !!todayCheckin });
+    } catch (error) {
+      console.error("Check-in status error:", error);
+      res.status(500).json({ error: "Failed to check status" });
+    }
+  });
+
   // Verify task completion
   app.post("/api/tasks/verify", async (req, res) => {
     try {
