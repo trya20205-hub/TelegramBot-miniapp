@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { getTelegramWebApp, getTelegramUser, initTelegramWebApp } from "@/lib/telegram";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,6 +20,17 @@ import {
 
 interface RedeemPageProps {
   userId?: string;
+}
+
+interface User {
+  id: string;
+  telegramId: string;
+  username?: string;
+  firstName?: string;
+  lastName?: string;
+  coins: number;
+  level: number;
+  referralCode: string;
 }
 
 interface UserBalance {
@@ -60,6 +72,51 @@ const CURRENCY_RATES: { [key: string]: CurrencyInfo } = {
 export default function RedeemPage({ userId }: RedeemPageProps) {
   const [selectedMethod, setSelectedMethod] = useState<string | null>(null);
   const [currency, setCurrency] = useState<CurrencyInfo>(CURRENCY_RATES.default);
+  const [user, setUser] = useState<User | null>(null);
+
+  // Initialize Telegram WebApp and authenticate user
+  useEffect(() => {
+    try {
+      // Initialize Telegram WebApp
+      initTelegramWebApp();
+      
+      const webApp = getTelegramWebApp();
+      const telegramUser = getTelegramUser();
+      
+      if (webApp && telegramUser) {
+        // Authenticate with backend
+        fetch('/api/auth/telegram', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            telegramId: telegramUser.id.toString(),
+            firstName: telegramUser.first_name,
+            lastName: telegramUser.last_name,
+            username: telegramUser.username
+          })
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.user) {
+            setUser(data.user);
+          }
+        })
+        .catch(console.error);
+      }
+    } catch (error) {
+      console.error('Error initializing Telegram WebApp:', error);
+      // Fallback: create a mock user for development
+      setUser({
+        id: 'dev-user',
+        telegramId: '12345',
+        username: 'dev_user',
+        firstName: 'Dev',
+        coins: 1000,
+        level: 1,
+        referralCode: 'DEV123'
+      });
+    }
+  }, []);
 
   // Detect user location and set currency
   useEffect(() => {
@@ -85,10 +142,13 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
     detectCurrency();
   }, []);
 
+  // Use authenticated user ID
+  const currentUserId = user?.id || userId;
+
   // Fetch user balance
   const { data: userBalance, isLoading } = useQuery<UserBalance>({
-    queryKey: [`/api/user/${userId}/balance`],
-    enabled: !!userId,
+    queryKey: [`/api/user/${currentUserId}/balance`],
+    enabled: !!currentUserId,
   });
 
   const redemptionOptions: RedemptionOption[] = [
@@ -144,8 +204,8 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
     // Example: formUrl.searchParams.append('entry.987654321', userBalance.balance.toString()); // RC Balance field
     
     // For now, we'll append as URL parameters for reference
-    formUrl.searchParams.append('userId', userId || '');
-    formUrl.searchParams.append('username', userBalance?.username || '');
+    formUrl.searchParams.append('userId', currentUserId || '');
+    formUrl.searchParams.append('username', user?.username || userBalance?.username || '');
     formUrl.searchParams.append('currentCoins', userBalance.balance.toString());
     formUrl.searchParams.append('method', option.id);
     

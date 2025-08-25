@@ -69,7 +69,7 @@ function Router() {
       </Route>
       <Route path="/redeem">
         <Suspense fallback={<PageLoading />}>
-          <RedeemPage userId="demo-user" />
+          <RedeemPage />
         </Suspense>
       </Route>
       <Route path="/brand-portal">
