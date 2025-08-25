@@ -62,13 +62,17 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
       result.then((data) => {
         setLastResult(data);
         
-        // Invalidate all user-related queries to force fresh data
+        // IMMEDIATE BALANCE UPDATE - Invalidate all user-related queries
         queryClient.invalidateQueries({ queryKey: ['/api/user'] });
         queryClient.invalidateQueries({ queryKey: ['/api/user', userId] });
+        queryClient.invalidateQueries({ queryKey: [`/api/user/${userId}/balance`] });
         
-        // Force refetch of user data
+        // Force immediate refresh of user data
         onCoinsUpdate?.();
         refetchSpinStatus();
+        
+        // Additional cache clearing for instant updates
+        queryClient.resetQueries({ queryKey: ['/api/user'] });
         
         // Trigger animation for any reward > 0
         if (data.result.reward > 0) {

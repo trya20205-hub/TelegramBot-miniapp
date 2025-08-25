@@ -38,15 +38,36 @@ export async function handleStart(telegramId: string, firstName?: string, lastNa
         level: 1
       });
 
-      // Handle referral if present
+      // Handle referral if present - IMMEDIATE REWARD SYSTEM
       if (referralCode) {
         const referrer = await storage.getUserByReferralCode(referralCode);
         if (referrer) {
-          await storage.createReferral({
-            referrerId: referrer.id,
-            referredId: user.id,
-            status: 'pending' // Will be verified after 3 days
-          });
+          // Anti-fraud: Prevent self-referral
+          if (referrer.telegramId === telegramId) {
+            console.log('Attempted self-referral blocked:', telegramId);
+          } else {
+            // Create referral record with immediate verification
+            const referral = await storage.createReferral({
+              referrerId: referrer.id,
+              referredId: user.id,
+              status: 'verified', // Immediate verification per user requirements
+              reward: 500,
+              bonusSpins: 1
+            });
+
+            // AUTOMATICALLY AWARD 500 RC TO REFERRER
+            await storage.updateUserCoins(referrer.id, referrer.coins + 500);
+            
+            // Award bonus spin to referrer
+            await storage.createSpin({
+              userId: referrer.id,
+              reward: 0,
+              rewardType: 'bonus_spin',
+              isBonus: true
+            });
+
+            console.log(`Referral reward awarded: ${referrer.firstName} earned 500 RC + 1 bonus spin for referring ${firstName}`);
+          }
         }
       }
     }

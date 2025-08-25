@@ -66,9 +66,11 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
           title: "Daily Check-in Complete! ✅",
           description: `+${data.reward} RC earned. Streak: ${data.streak} days`,
         });
-        // Invalidate user queries for immediate balance update
+        // IMMEDIATE BALANCE UPDATE - Force complete refresh
         queryClient.invalidateQueries({ queryKey: ['/api/user'] });
         queryClient.invalidateQueries({ queryKey: ['/api/user', userId] });
+        queryClient.invalidateQueries({ queryKey: [`/api/user/${userId}/balance`] });
+        queryClient.resetQueries({ queryKey: ['/api/user'] });
         onCoinsUpdate?.();
         refetchUserTasks();
       });
@@ -95,9 +97,11 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
             title: "Task Completed! ✅",
             description: `+${data.reward} RC earned`,
           });
-          // Invalidate user queries for immediate balance update
+          // IMMEDIATE BALANCE UPDATE - Force refresh
           queryClient.invalidateQueries({ queryKey: ['/api/user'] });
           queryClient.invalidateQueries({ queryKey: ['/api/user', userId] });
+          queryClient.invalidateQueries({ queryKey: [`/api/user/${userId}/balance`] });
+          queryClient.resetQueries({ queryKey: ['/api/user'] });
           onCoinsUpdate?.();
         } else {
           toast({

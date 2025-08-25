@@ -295,9 +295,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isBonus: false
       });
       
-      // Update user coins if reward is coins
+      // Update user coins if reward is coins + Enhanced fraud protection
       if (spinResult.type === 'coins') {
+        // Check for rapid spinning attempts (fraud protection)
+        const recentSpins = await storage.getUserSpinsToday(userId);
+        const lastSpinTime = recentSpins[recentSpins.length - 1]?.spinDate;
+        
+        if (lastSpinTime && new Date().getTime() - new Date(lastSpinTime).getTime() < 5000) {
+          return res.status(429).json({ error: "Please wait before spinning again" });
+        }
+        
         await storage.updateUserCoins(userId, user.coins + spinResult.reward);
+        
+        // Log for audit
+        console.log(`Spin reward: User ${user.firstName} earned ${spinResult.reward} RC (New balance: ${user.coins + spinResult.reward} RC)`);
       }
       
       res.json({ 
@@ -375,8 +386,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create checkin record
       const checkin = await storage.createDailyCheckin(userId, newStreak, reward);
       
-      // Update user coins
+      // Update user coins with enhanced logging
       await storage.updateUserCoins(userId, user.coins + reward);
+      
+      // Log for audit
+      console.log(`Daily checkin reward: User ${user.firstName} earned ${reward} RC (Streak: ${newStreak}, New balance: ${user.coins + reward} RC)`);
       
       // Bonus spin on day 7
       let bonusSpin = null;
@@ -469,10 +483,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (verified) {
         await storage.verifyTask(userTask.id);
         
-        // Award coins
+        // Award coins with fraud protection
         const user = await storage.getUser(userId);
         if (user) {
+          // Anti-fraud: Check for task completion spam
+          const completedTasksToday = userTasks.filter(ut => 
+            new Date(ut.completedAt).toDateString() === new Date().toDateString()
+          );
+          
+          if (completedTasksToday.length >= 10) {
+            return res.status(429).json({ error: "Daily task completion limit reached" });
+          }
+          
           await storage.updateUserCoins(userId, user.coins + task.reward);
+          
+          // Log for audit
+          console.log(`Task reward: User ${user.firstName} earned ${task.reward} RC for completing "${task.title}" (New balance: ${user.coins + task.reward} RC)`);
         }
       }
       
@@ -561,6 +587,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (user.coins < coinsCost) {
         return res.status(400).json({ error: "Insufficient coins" });
+      }
+
+      // Enhanced anti-fraud protection for redemptions
+      const recentRedemptions = await storage.getUserRedemptions(data.userId);
+      const todayRedemptions = recentRedemptions.filter(r => 
+        new Date(r.createdAt).toDateString() === new Date().toDateString()
+      );
+      
+      if (todayRedemptions.length >= 3) {
+        return res.status(429).json({ error: "Daily redemption limit reached (3 per day)" });
+      }
+
+      // Check for suspicious redemption patterns
+      if (coinsCost > user.coins * 0.9) {
+        console.log(`High-value redemption flagged: User ${user.firstName} redeeming ${coinsCost} RC (${((coinsCost/user.coins)*100).toFixed(1)}% of balance)`);
       }
       
       // Create redemption
