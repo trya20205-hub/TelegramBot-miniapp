@@ -40,6 +40,7 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
   const [lastResult, setLastResult] = useState<SpinResult | null>(null);
   const [showAnimation, setShowAnimation] = useState(false);
   const [animationAmount, setAnimationAmount] = useState(0);
+  const [currentTime, setCurrentTime] = useState(new Date());
   
   const { drawWheel, spinWheel } = useWheel(canvasRef);
 
@@ -100,6 +101,15 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
     }
   }, [drawWheel]);
 
+  // Real-time timer update
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
   const handleSpin = () => {
     if (!userId || !spinStatus?.canSpin || isSpinning) return;
     
@@ -112,11 +122,15 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
   const formatTimeRemaining = (nextSpinTime: string | null): string => {
     if (!nextSpinTime) return "Ready now";
     
-    const now = new Date().getTime();
+    const now = currentTime.getTime();
     const spinTime = new Date(nextSpinTime).getTime();
     const diff = spinTime - now;
     
-    if (diff <= 0) return "Ready now";
+    if (diff <= 0) {
+      // If time has passed, refetch spin status to check if user can spin again
+      refetchSpinStatus();
+      return "Ready now";
+    }
     
     const hours = Math.floor(diff / (1000 * 60 * 60));
     const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
