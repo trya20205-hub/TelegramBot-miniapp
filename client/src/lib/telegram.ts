@@ -72,27 +72,48 @@ declare global {
 }
 
 export function isTelegramWebApp(): boolean {
-  return typeof window !== 'undefined' && !!window.Telegram?.WebApp;
+  try {
+    return typeof window !== 'undefined' && 
+           typeof window.Telegram !== 'undefined' && 
+           typeof window.Telegram.WebApp !== 'undefined' &&
+           !!window.Telegram.WebApp;
+  } catch (error) {
+    console.warn('Error checking Telegram WebApp availability:', error);
+    return false;
+  }
 }
 
 export function getTelegramWebApp(): TelegramWebApp | null {
-  if (isTelegramWebApp()) {
-    return window.Telegram!.WebApp;
+  try {
+    if (isTelegramWebApp()) {
+      return window.Telegram!.WebApp;
+    }
+  } catch (error) {
+    console.warn('Error accessing Telegram WebApp:', error);
   }
   return null;
 }
 
 export function initTelegramWebApp(): void {
-  const webApp = getTelegramWebApp();
-  if (webApp) {
-    webApp.ready();
-    webApp.expand();
+  try {
+    const webApp = getTelegramWebApp();
+    if (webApp) {
+      webApp.ready();
+      webApp.expand();
+    }
+  } catch (error) {
+    console.warn('Error initializing Telegram WebApp:', error);
   }
 }
 
 export function getTelegramUser() {
-  const webApp = getTelegramWebApp();
-  return webApp?.initDataUnsafe.user || null;
+  try {
+    const webApp = getTelegramWebApp();
+    return webApp?.initDataUnsafe?.user || null;
+  } catch (error) {
+    console.warn('Error getting Telegram user:', error);
+    return null;
+  }
 }
 
 export function getTelegramStartParam(): string | null {
