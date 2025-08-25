@@ -51,6 +51,11 @@ import {
   type Brand 
 } from '@shared/schema';
 import { z } from "zod";
+import { 
+  adminAuthMiddleware, 
+  adminRateLimitMiddleware, 
+  auditLogMiddleware 
+} from './auth-middleware';
 
 const authSchema = z.object({
   telegramId: z.string(),
@@ -615,7 +620,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin endpoint to detect fraud patterns
-  app.post("/api/admin/fraud/detect-patterns", async (req, res) => {
+  app.post("/api/admin/fraud/detect-patterns", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       await fraudDetectionService.detectFraudPatterns();
       res.json({ message: "Fraud pattern detection completed" });
@@ -626,7 +631,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all fraud detection logs for admin
-  app.get("/api/admin/fraud-logs", async (req, res) => {
+  app.get("/api/admin/fraud-logs", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const fraudHistory = await db
         .select()
@@ -644,7 +649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Redemption Management API Endpoints
   
   // Update redemption status with audit trail
-  app.post("/api/admin/redemptions/update-status", async (req, res) => {
+  app.post("/api/admin/redemptions/update-status", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const data = redemptionUpdateSchema.parse(req.body);
       
@@ -704,7 +709,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all redemptions for admin review
-  app.get("/api/admin/redemptions", async (req, res) => {
+  app.get("/api/admin/redemptions", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const status = req.query.status as string;
       const limit = parseInt(req.query.limit as string) || 50;
@@ -738,7 +743,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get redemption audit trail
-  app.get("/api/admin/redemptions/:redemptionId/audit", async (req, res) => {
+  app.get("/api/admin/redemptions/:redemptionId/audit", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { redemptionId } = req.params;
       
@@ -756,7 +761,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get redemption statistics for admin
-  app.get("/api/admin/redemptions/stats", async (req, res) => {
+  app.get("/api/admin/redemptions/stats", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const stats = await db
         .select({
@@ -836,7 +841,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin: Get pending task submissions for review
-  app.get("/api/admin/tasks/pending-submissions", async (req, res) => {
+  app.get("/api/admin/tasks/pending-submissions", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const pendingSubmissions = await taskVerificationService.getPendingSubmissions();
       res.json({ submissions: pendingSubmissions });
@@ -847,7 +852,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin: Review task submission
-  app.post("/api/admin/tasks/review-submission", async (req, res) => {
+  app.post("/api/admin/tasks/review-submission", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const data = taskReviewSchema.parse(req.body);
       
@@ -894,7 +899,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create task verification rules
-  app.post("/api/admin/tasks/:taskId/verification-rules", async (req, res) => {
+  app.post("/api/admin/tasks/:taskId/verification-rules", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { taskId } = req.params;
       const rules = req.body.rules as Array<{
@@ -927,7 +932,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get task verification rules
-  app.get("/api/admin/tasks/:taskId/verification-rules", async (req, res) => {
+  app.get("/api/admin/tasks/:taskId/verification-rules", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { taskId } = req.params;
       
@@ -944,7 +949,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Create quiz questions for task
-  app.post("/api/admin/tasks/:taskId/quiz-questions", async (req, res) => {
+  app.post("/api/admin/tasks/:taskId/quiz-questions", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { taskId } = req.params;
       const questions = req.body.questions as Array<{
@@ -980,7 +985,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get quiz questions for task
-  app.get("/api/admin/tasks/:taskId/quiz-questions", async (req, res) => {
+  app.get("/api/admin/tasks/:taskId/quiz-questions", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { taskId } = req.params;
       
@@ -1219,7 +1224,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // SUPER ADMIN ROUTES FOR USER MANAGEMENT
   
   // Search users by multiple criteria
-  app.get("/api/admin/users/search", async (req, res) => {
+  app.get("/api/admin/users/search", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { query, type = 'username' } = req.query as { query: string; type: string };
       
@@ -1274,7 +1279,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get all users with pagination
-  app.get("/api/admin/users", async (req, res) => {
+  app.get("/api/admin/users", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const page = parseInt(req.query.page as string) || 1;
       const limit = parseInt(req.query.limit as string) || 20;
@@ -1309,7 +1314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Manual RC adjustment (add or deduct)
-  app.post("/api/admin/users/adjust-coins", async (req, res) => {
+  app.post("/api/admin/users/adjust-coins", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const data = z.object({
         userId: z.string(),
@@ -1357,7 +1362,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Manual redemption creation
-  app.post("/api/admin/redemptions/create", async (req, res) => {
+  app.post("/api/admin/redemptions/create", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const data = z.object({
         userId: z.string(),
@@ -1417,7 +1422,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Bulk operations on users
-  app.post("/api/admin/users/bulk-action", async (req, res) => {
+  app.post("/api/admin/users/bulk-action", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const data = z.object({
         userIds: z.array(z.string()),
@@ -1471,7 +1476,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user transaction history
-  app.get("/api/admin/users/:userId/transactions", async (req, res) => {
+  app.get("/api/admin/users/:userId/transactions", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { userId } = req.params;
       const limit = parseInt(req.query.limit as string) || 50;
@@ -1494,7 +1499,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // ADMIN ROUTES FOR TASK MANAGEMENT
   
   // Create new task
-  app.post("/api/admin/tasks", async (req, res) => {
+  app.post("/api/admin/tasks", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const taskData = {
         title: req.body.title,
@@ -1515,7 +1520,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Update task
-  app.put("/api/admin/tasks/:taskId", async (req, res) => {
+  app.put("/api/admin/tasks/:taskId", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { taskId } = req.params;
       const updateData = {
@@ -1537,7 +1542,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Delete task
-  app.delete("/api/admin/tasks/:taskId", async (req, res) => {
+  app.delete("/api/admin/tasks/:taskId", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const { taskId } = req.params;
       await storage.deleteTask(taskId);
@@ -1549,7 +1554,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
   
   // Get all tasks for admin (including inactive)
-  app.get("/api/admin/tasks", async (req, res) => {
+  app.get("/api/admin/tasks", adminAuthMiddleware, adminRateLimitMiddleware, auditLogMiddleware, async (req, res) => {
     try {
       const tasks = await storage.getAllTasks();
       res.json({ tasks });
