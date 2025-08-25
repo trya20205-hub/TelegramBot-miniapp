@@ -4,18 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest } from "@/lib/queryClient";
 import { RCAnimation } from "@/components/ui/rc-animation";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
-import { Plus, Edit, Trash2, ExternalLink, Users, Calendar } from "lucide-react";
+import { ExternalLink, Users, Calendar } from "lucide-react";
 
 interface Task {
   id: string;
@@ -30,19 +22,6 @@ interface Task {
   provider?: string;
   isActive: boolean;
 }
-
-const taskFormSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().optional(),
-  taskType: z.string().min(1, "Task type is required"),
-  category: z.enum(['internal', 'external']),
-  reward: z.number().min(0, "Reward must be positive"),
-  bonusSpins: z.number().min(0, "Bonus spins must be positive"),
-  channelUsername: z.string().optional(),
-  externalUrl: z.string().url().optional().or(z.literal("")),
-  provider: z.string().optional(),
-  isActive: z.boolean().default(true)
-});
 
 interface UserTask {
   id: string;
@@ -63,30 +42,10 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
   const [verifyingTask, setVerifyingTask] = useState<string | null>(null);
   const [showAnimation, setShowAnimation] = useState(false);
   const [animationAmount, setAnimationAmount] = useState(0);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [activeTab, setActiveTab] = useState<'internal' | 'external'>('internal');
 
-  // Form setup
-  const form = useForm<z.infer<typeof taskFormSchema>>({
-    resolver: zodResolver(taskFormSchema),
-    defaultValues: {
-      title: "",
-      description: "",
-      taskType: "",
-      category: "internal",
-      reward: 0,
-      bonusSpins: 0,
-      channelUsername: "",
-      externalUrl: "",
-      provider: "",
-      isActive: true
-    }
-  });
-
   // Fetch tasks
-  const { data: tasksData, refetch: refetchTasks } = useQuery({
+  const { data: tasksData } = useQuery({
     queryKey: ['/api/tasks'],
   });
 
@@ -136,88 +95,21 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
           onCoinsUpdate?.();
         } else {
           toast({
-            title: "Verification Pending",
-            description: "Please make sure you've completed the task requirements",
-            variant: "destructive",
+            title: "Task Submitted",
+            description: "Your task submission is being verified",
           });
         }
         refetchUserTasks();
+        setVerifyingTask(null);
       });
     },
     onError: (error: any) => {
       toast({
         title: "Verification Failed",
-        description: error.message || "Please try again",
+        description: error.message || "Failed to verify task",
         variant: "destructive",
       });
-    },
-    onSettled: () => {
       setVerifyingTask(null);
-    }
-  });
-
-  // Create task mutation
-  const createTaskMutation = useMutation({
-    mutationFn: (data: z.infer<typeof taskFormSchema>) =>
-      apiRequest('POST', '/api/admin/tasks', data),
-    onSuccess: () => {
-      toast({
-        title: "Task Created! ✅",
-        description: "New task has been added successfully",
-      });
-      setIsCreateDialogOpen(false);
-      form.reset();
-      refetchTasks();
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Creation Failed",
-        description: error.message || "Failed to create task",
-        variant: "destructive",
-      });
-    }
-  });
-
-  // Update task mutation
-  const updateTaskMutation = useMutation({
-    mutationFn: ({ id, ...data }: { id: string } & z.infer<typeof taskFormSchema>) =>
-      apiRequest('PUT', `/api/admin/tasks/${id}`, data),
-    onSuccess: () => {
-      toast({
-        title: "Task Updated! ✅",
-        description: "Task has been updated successfully",
-      });
-      setIsEditDialogOpen(false);
-      setEditingTask(null);
-      form.reset();
-      refetchTasks();
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Update Failed",
-        description: error.message || "Failed to update task",
-        variant: "destructive",
-      });
-    }
-  });
-
-  // Delete task mutation
-  const deleteTaskMutation = useMutation({
-    mutationFn: (taskId: string) =>
-      apiRequest('DELETE', `/api/admin/tasks/${taskId}`),
-    onSuccess: () => {
-      toast({
-        title: "Task Deleted! 🗑️",
-        description: "Task has been removed successfully",
-      });
-      refetchTasks();
-    },
-    onError: (error: any) => {
-      toast({
-        title: "Deletion Failed",
-        description: error.message || "Failed to delete task",
-        variant: "destructive",
-      });
     }
   });
 
@@ -274,37 +166,6 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
     }
   };
 
-  const handleEditTask = (task: Task) => {
-    setEditingTask(task);
-    form.reset({
-      title: task.title,
-      description: task.description || "",
-      taskType: task.taskType,
-      category: task.category,
-      reward: task.reward,
-      bonusSpins: task.bonusSpins,
-      channelUsername: task.channelUsername || "",
-      externalUrl: task.externalUrl || "",
-      provider: task.provider || "",
-      isActive: task.isActive
-    });
-    setIsEditDialogOpen(true);
-  };
-
-  const handleDeleteTask = (taskId: string) => {
-    if (confirm("Are you sure you want to delete this task?")) {
-      deleteTaskMutation.mutate(taskId);
-    }
-  };
-
-  const onSubmit = (data: z.infer<typeof taskFormSchema>) => {
-    if (editingTask) {
-      updateTaskMutation.mutate({ id: editingTask.id, ...data });
-    } else {
-      createTaskMutation.mutate(data);
-    }
-  };
-
   // Filter tasks by category
   const internalTasks = tasks.filter((task: Task) => task.category === 'internal');
   const externalTasks = tasks.filter((task: Task) => task.category === 'external');
@@ -330,24 +191,6 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
                   {task.provider && (
                     <Badge variant="outline" className="text-xs mt-1">{task.provider}</Badge>
                   )}
-                </div>
-                <div className="flex items-center gap-1">
-                  <Button
-                    size="sm" 
-                    variant="ghost"
-                    onClick={() => handleEditTask(task)}
-                    data-testid={`button-edit-${task.id}`}
-                  >
-                    <Edit className="w-3 h-3" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleDeleteTask(task.id)}
-                    data-testid={`button-delete-${task.id}`}
-                  >
-                    <Trash2 className="w-3 h-3 text-red-500" />
-                  </Button>
                 </div>
               </div>
               <div className="flex items-center justify-between mt-3">
@@ -389,229 +232,6 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
     );
   };
 
-  function TaskForm() {
-    const watchCategory = form.watch("category");
-    
-    return (
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <FormField
-            control={form.control}
-            name="title"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Title</FormLabel>
-                <FormControl>
-                  <Input placeholder="Task title" {...field} data-testid="input-task-title" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="description"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Description</FormLabel>
-                <FormControl>
-                  <Textarea placeholder="Task description" {...field} data-testid="input-task-description" />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="category"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Category</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger data-testid="select-task-category">
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="internal">Internal</SelectItem>
-                    <SelectItem value="external">External</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="taskType"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Task Type</FormLabel>
-                <Select onValueChange={field.onChange} defaultValue={field.value}>
-                  <FormControl>
-                    <SelectTrigger data-testid="select-task-type">
-                      <SelectValue placeholder="Select task type" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    {watchCategory === 'internal' ? (
-                      <>
-                        <SelectItem value="telegram_join">Telegram Join</SelectItem>
-                        <SelectItem value="daily_checkin">Daily Check-in</SelectItem>
-                        <SelectItem value="social_follow">Social Follow</SelectItem>
-                        <SelectItem value="referral">Referral</SelectItem>
-                      </>
-                    ) : (
-                      <>
-                        <SelectItem value="survey">Survey</SelectItem>
-                        <SelectItem value="app_install">App Install</SelectItem>
-                        <SelectItem value="offerwall">Offerwall</SelectItem>
-                        <SelectItem value="signup">Sign Up</SelectItem>
-                      </>
-                    )}
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="grid grid-cols-2 gap-4">
-            <FormField
-              control={form.control}
-              name="reward"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Reward (RC)</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="number" 
-                      {...field} 
-                      onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                      data-testid="input-task-reward"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="bonusSpins"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bonus Spins</FormLabel>
-                  <FormControl>
-                    <Input 
-                      type="number" 
-                      {...field} 
-                      onChange={(e) => field.onChange(parseInt(e.target.value) || 0)}
-                      data-testid="input-task-bonus-spins"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-
-          {watchCategory === 'internal' && (
-            <FormField
-              control={form.control}
-              name="channelUsername"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Channel/Social URL</FormLabel>
-                  <FormControl>
-                    <Input placeholder="https://t.me/channel or @username" {...field} data-testid="input-channel-username" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          )}
-
-          {watchCategory === 'external' && (
-            <>
-              <FormField
-                control={form.control}
-                name="externalUrl"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>External URL</FormLabel>
-                    <FormControl>
-                      <Input placeholder="https://survey-link.com" {...field} data-testid="input-external-url" />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="provider"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Provider</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-provider">
-                          <SelectValue placeholder="Select provider" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="cpalead">CPALead</SelectItem>
-                        <SelectItem value="lootably">Lootably</SelectItem>
-                        <SelectItem value="adgem">AdGem</SelectItem>
-                        <SelectItem value="offertoro">OfferToro</SelectItem>
-                        <SelectItem value="adgate">AdGate</SelectItem>
-                        <SelectItem value="other">Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </>
-          )}
-
-          <div className="flex justify-end gap-2 pt-4">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => {
-                if (editingTask) {
-                  setIsEditDialogOpen(false);
-                  setEditingTask(null);
-                } else {
-                  setIsCreateDialogOpen(false);
-                }
-                form.reset();
-              }}
-            >
-              Cancel
-            </Button>
-            <Button 
-              type="submit" 
-              disabled={createTaskMutation.isPending || updateTaskMutation.isPending}
-              data-testid="button-save-task"
-            >
-              {createTaskMutation.isPending || updateTaskMutation.isPending 
-                ? 'Saving...' 
-                : editingTask ? 'Update' : 'Create'
-              }
-            </Button>
-          </div>
-        </form>
-      </Form>
-    );
-  }
-
   return (
     <div className="space-y-6" data-testid="task-list">
       <RCAnimation 
@@ -633,21 +253,6 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
               External Tasks
             </TabsTrigger>
           </TabsList>
-          
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" data-testid="button-add-task">
-                <Plus className="w-4 h-4 mr-2" />
-                Add Task
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Create New Task</DialogTitle>
-              </DialogHeader>
-              <TaskForm />
-            </DialogContent>
-          </Dialog>
         </div>
 
         <TabsContent value="internal" className="space-y-4">
@@ -672,7 +277,7 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
               <CardContent className="p-8 text-center text-muted-foreground">
                 <Users className="w-12 h-12 mx-auto mb-3 opacity-50" />
                 <p>No internal tasks available</p>
-                <p className="text-sm">Create new tasks to help users engage with your community!</p>
+                <p className="text-sm">Check back later for new tasks!</p>
               </CardContent>
             </Card>
           )}
@@ -700,22 +305,12 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
               <CardContent className="p-8 text-center text-muted-foreground">
                 <ExternalLink className="w-12 h-12 mx-auto mb-3 opacity-50" />
                 <p>No external tasks available</p>
-                <p className="text-sm">Add external tasks from offer walls and survey providers!</p>
+                <p className="text-sm">Check back later for new offers!</p>
               </CardContent>
             </Card>
           )}
         </TabsContent>
       </Tabs>
-
-      {/* Edit Task Dialog */}
-      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Edit Task</DialogTitle>
-          </DialogHeader>
-          <TaskForm />
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
