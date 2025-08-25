@@ -107,10 +107,10 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
     {
       id: 'gift_card',
       title: '🎁 Gift Cards (Shopping, Food, Entertainment)',
-      description: 'Amazon, Flipkart, Swiggy, Zomato, Netflix, Google Play and more.',
+      description: 'Amazon, Flipkart, Swiggy, Zomato, JioHotstar, Netflix and more.',
       icon: <Gift className="w-6 h-6" />,
-      minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
-      minCoins: 20000,
+      minAmount: currency.code === 'INR' ? 150 : Math.ceil(150 * currency.rate),
+      minCoins: 15000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
       formUrl: 'https://forms.gle/R3TtAbYrLcKzn15S6',
       available: true, // Available globally
