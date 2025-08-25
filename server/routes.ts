@@ -29,6 +29,9 @@ import {
   type RedemptionAudit
 } from "@shared/schema";
 import { db } from "./db";
+import { eq } from "drizzle-orm";
+import { users } from "@shared/schema";
+import { cacheService } from "./cache";
 import { eq, desc, count, sql, and, ilike } from "drizzle-orm";
 import { 
   handleStart, 
@@ -196,11 +199,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const user = await handleStart(telegramId, firstName, lastName, username, referralCode);
       
-      // Update IP and device info
-      if (clientIp) {
-        await storage.updateUserCoins(user.id, user.coins); // This will trigger updatedAt
-      }
-      
       res.json({ user, fraudRisks });
     } catch (error) {
       console.error("Auth error:", error);
@@ -212,13 +210,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/user/:telegramId", async (req, res) => {
     try {
       const { telegramId } = req.params;
-      const user = await storage.getUserByTelegramId(telegramId);
       
-      if (!user) {
+      // Clear all possible cache entries for this user
+      const user = await db.select().from(users).where(eq(users.telegramId, telegramId));
+      if (user.length > 0) {
+        await cacheService.del(`user:${user[0].id}`);
+        await cacheService.del(`user-balance:${user[0].id}`);
+        await cacheService.del(`user:telegram:${telegramId}`);
+      }
+      
+      const userData = await storage.getUserByTelegramId(telegramId);
+      
+      if (!userData) {
         return res.status(404).json({ error: "User not found" });
       }
       
-      res.json({ user });
+      res.json({ user: userData });
     } catch (error) {
       console.error("Get user error:", error);
       res.status(500).json({ error: "Failed to fetch user" });

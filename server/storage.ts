@@ -73,14 +73,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByTelegramId(telegramId: string): Promise<User | undefined> {
-    return this.queryOptimizer.cachedQuery(
-      `user:telegram:${telegramId}`,
-      async () => {
-        const [user] = await db.select().from(users).where(eq(users.telegramId, telegramId));
-        return user || undefined;
-      },
-      300 // Cache for 5 minutes
-    );
+    // Temporarily disable caching to fix balance issue
+    const [user] = await db.select().from(users).where(eq(users.telegramId, telegramId));
+    return user || undefined;
   }
 
   async getUserByReferralCode(referralCode: string): Promise<User | undefined> {
