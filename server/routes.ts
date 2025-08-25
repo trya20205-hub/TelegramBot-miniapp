@@ -253,19 +253,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user profile
-  app.get("/api/user/:telegramId", async (req, res) => {
+  // FIXED: Support both internal UUID and Telegram ID
+  app.get("/api/user/:userId", async (req, res) => {
     try {
-      const { telegramId } = req.params;
+      const { userId } = req.params;
+      let userData = null;
       
-      // Clear all possible cache entries for this user
-      const user = await db.select().from(users).where(eq(users.telegramId, telegramId));
-      if (user.length > 0) {
-        await cacheService.del(`user:${user[0].id}`);
-        await cacheService.del(`user-balance:${user[0].id}`);
-        await cacheService.del(`user:telegram:${telegramId}`);
+      // Try UUID format first (internal ID)
+      if (userId.includes('-')) {
+        userData = await storage.getUser(userId);
+        
+        // Clear cache for UUID
+        if (userData) {
+          await Promise.all([
+            cacheService.del(`user:${userId}`),
+            cacheService.del(`user-balance:${userId}`),
+            cacheService.del(`user:telegram:${userData.telegramId}`)
+          ]);
+        }
+      } else {
+        // Try Telegram ID format
+        userData = await storage.getUserByTelegramId(userId);
+        if (userData) {
+          // Clear cache for Telegram ID
+          await Promise.all([
+            cacheService.del(`user:${userData.id}`),
+            cacheService.del(`user-balance:${userData.id}`),
+            cacheService.del(`user:telegram:${userId}`)
+          ]);
+        }
       }
-      
-      const userData = await storage.getUserByTelegramId(telegramId);
       
       if (!userData) {
         return res.status(404).json({ error: "User not found" });
@@ -1358,31 +1375,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Initialize/authenticate user via Telegram data
-  app.post("/api/auth/telegram", async (req, res) => {
-    try {
-      const data = authSchema.parse(req.body);
-      
-      // Check if user exists
-      let user = await storage.getUserByTelegramId(data.telegramId);
-      
-      if (!user) {
-        // Create new user if doesn't exist
-        const userRecord = await handleStart(
-          data.telegramId,
-          data.firstName,
-          data.lastName,
-          data.username
-        );
-        user = userRecord;
-      }
-      
-      res.json({ user });
-    } catch (error) {
-      console.error("Telegram auth error:", error);
-      res.status(500).json({ error: "Authentication failed" });
-    }
-  });
+  // REMOVED DUPLICATE ROUTE - Using the main auth route with fraud protection above
 
   // SUPER ADMIN ROUTES FOR USER MANAGEMENT
   
