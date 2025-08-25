@@ -89,10 +89,13 @@ export default function Home() {
     }
   }, []);
 
-  // Fetch user data
+  // Fetch user data with better caching and less frequent refetching
   const { data: userData, refetch: refetchUser } = useQuery({
     queryKey: ['/api/user', user?.telegramId],
     enabled: !!user?.telegramId,
+    staleTime: 5 * 60 * 1000, // 5 minutes stale time
+    refetchInterval: false, // Don't auto-refetch
+    refetchOnWindowFocus: false, // Don't refetch on focus
   });
 
   // Update user state when data changes

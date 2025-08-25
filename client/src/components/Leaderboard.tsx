@@ -17,17 +17,21 @@ interface LeaderboardProps {
 }
 
 export default function Leaderboard({ userId }: LeaderboardProps) {
-  // Fetch leaderboard
+  // Fetch leaderboard with better caching
   const { data: leaderboardData } = useQuery({
     queryKey: ['/api/leaderboard'],
-    refetchInterval: 30000, // Refresh every 30 seconds
+    staleTime: 60000, // 1 minute stale time
+    refetchInterval: false, // Disable auto-refetch
+    refetchOnWindowFocus: false,
   });
 
-  // Fetch user rank
+  // Fetch user rank with better caching
   const { data: userRankData } = useQuery({
     queryKey: ['/api/user', userId, 'rank'],
     enabled: !!userId,
-    refetchInterval: 30000,
+    staleTime: 60000, // 1 minute stale time
+    refetchInterval: false,
+    refetchOnWindowFocus: false,
   });
 
   const leaderboard: LeaderboardUser[] = (leaderboardData as any)?.leaderboard || [];

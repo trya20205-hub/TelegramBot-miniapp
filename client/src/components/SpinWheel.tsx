@@ -43,11 +43,13 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
   
   const { drawWheel, spinWheel } = useWheel(canvasRef);
 
-  // Fetch spin status
+  // Fetch spin status with optimized caching
   const { data: spinStatus, refetch: refetchSpinStatus } = useQuery<SpinStatus>({
     queryKey: ['/api/user', userId, 'spins'],
     enabled: !!userId,
-    refetchInterval: 60000, // Refetch every minute for cooldown
+    staleTime: 30000, // 30 seconds stale time
+    refetchInterval: false, // Disable auto-refetch
+    refetchOnWindowFocus: false,
   });
 
   // Spin mutation

@@ -615,9 +615,10 @@ export default function TaskList({ userId, onCoinsUpdate }: TaskListProps) {
   return (
     <div className="space-y-6" data-testid="task-list">
       <RCAnimation 
-        show={showAnimation} 
+        trigger={showAnimation} 
         amount={animationAmount} 
-        onHide={() => setShowAnimation(false)}
+        onComplete={() => setShowAnimation(false)}
+        source="Task Completion"
       />
       
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as 'internal' | 'external')}>
