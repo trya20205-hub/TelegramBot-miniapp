@@ -187,8 +187,8 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     // Invalidate tasks cache
-    await cacheService.del('tasks:active');
-    await cacheService.del('tasks:all');
+    await cacheService.del('query:tasks:active');
+    await cacheService.del('query:tasks:all');
     
     return newTask;
   }
@@ -199,6 +199,11 @@ export class DatabaseStorage implements IStorage {
       .set(task)
       .where(eq(tasks.id, taskId))
       .returning();
+    
+    // Invalidate tasks cache
+    await cacheService.del('query:tasks:active');
+    await cacheService.del('query:tasks:all');
+    
     return updatedTask;
   }
 
@@ -206,6 +211,10 @@ export class DatabaseStorage implements IStorage {
     await db
       .delete(tasks)
       .where(eq(tasks.id, taskId));
+    
+    // Invalidate tasks cache
+    await cacheService.del('query:tasks:active');
+    await cacheService.del('query:tasks:all');
   }
 
   async getUserCompletedTasks(userId: string): Promise<UserTask[]> {
