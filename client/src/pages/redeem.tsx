@@ -106,8 +106,8 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
     },
     {
       id: 'gift_card',
-      title: 'Gift Cards',
-      description: 'Amazon, Google Play, Steam and more',
+      title: '🎁 Gift Cards (Shopping, Food, Entertainment)',
+      description: 'Amazon, Flipkart, Swiggy, Zomato, Netflix, Google Play and more.',
       icon: <Gift className="w-6 h-6" />,
       minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
       minCoins: 20000,
