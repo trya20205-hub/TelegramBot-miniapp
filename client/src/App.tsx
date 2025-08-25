@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import AdminPage from "@/pages/admin";
+import SuperAdminPage from "@/pages/super-admin";
 import FraudAdminPage from "@/pages/fraud-admin";
 import RedemptionAdminPage from "@/pages/redemption-admin";
 import TaskVerificationAdminPage from "@/pages/task-verification-admin";
@@ -20,6 +21,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/admin" component={AdminPage} />
+      <Route path="/super-admin" component={SuperAdminPage} />
       <Route path="/fraud-admin" component={FraudAdminPage} />
       <Route path="/redemption-admin" component={RedemptionAdminPage} />
       <Route path="/task-verification-admin" component={TaskVerificationAdminPage} />

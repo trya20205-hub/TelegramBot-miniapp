@@ -29,7 +29,7 @@ import {
   type RedemptionAudit
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, count, sql, and } from "drizzle-orm";
+import { eq, desc, count, sql, and, ilike } from "drizzle-orm";
 import { 
   handleStart, 
   verifyChannelMembership, 
@@ -1202,6 +1202,281 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Telegram auth error:", error);
       res.status(500).json({ error: "Authentication failed" });
+    }
+  });
+
+  // SUPER ADMIN ROUTES FOR USER MANAGEMENT
+  
+  // Search users by multiple criteria
+  app.get("/api/admin/users/search", async (req, res) => {
+    try {
+      const { query, type = 'username' } = req.query as { query: string; type: string };
+      
+      if (!query || query.length < 2) {
+        return res.status(400).json({ error: "Search query must be at least 2 characters" });
+      }
+
+      let usersList: any[] = [];
+      
+      switch (type) {
+        case 'username':
+          usersList = await db
+            .select()
+            .from(users)
+            .where(ilike(users.username, `%${query}%`))
+            .limit(50);
+          break;
+        case 'telegram_id':
+          usersList = await db
+            .select()
+            .from(users)
+            .where(eq(users.telegramId, query))
+            .limit(50);
+          break;
+        case 'referral_code':
+          usersList = await db
+            .select()
+            .from(users)
+            .where(eq(users.referralCode, query))
+            .limit(50);
+          break;
+        case 'id':
+          usersList = await db
+            .select()
+            .from(users)
+            .where(eq(users.id, query))
+            .limit(50);
+          break;
+        default:
+          usersList = await db
+            .select()
+            .from(users)
+            .where(ilike(users.username, `%${query}%`))
+            .limit(50);
+      }
+      
+      res.json({ users: usersList });
+    } catch (error) {
+      console.error("User search error:", error);
+      res.status(500).json({ error: "Failed to search users" });
+    }
+  });
+
+  // Get all users with pagination
+  app.get("/api/admin/users", async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 20;
+      const offset = (page - 1) * limit;
+      
+      const [usersList, totalCount] = await Promise.all([
+        db
+          .select()
+          .from(users)
+          .orderBy(desc(users.createdAt))
+          .limit(limit)
+          .offset(offset),
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(users)
+          .then(result => result[0]?.count || 0)
+      ]);
+      
+      res.json({ 
+        users: usersList, 
+        pagination: {
+          page,
+          limit,
+          total: totalCount,
+          pages: Math.ceil(totalCount / limit)
+        }
+      });
+    } catch (error) {
+      console.error("Get users error:", error);
+      res.status(500).json({ error: "Failed to fetch users" });
+    }
+  });
+
+  // Manual RC adjustment (add or deduct)
+  app.post("/api/admin/users/adjust-coins", async (req, res) => {
+    try {
+      const data = z.object({
+        userId: z.string(),
+        amount: z.number(),
+        operation: z.enum(['add', 'deduct', 'set']),
+        reason: z.string(),
+        adminId: z.string().optional()
+      }).parse(req.body);
+      
+      const user = await storage.getUser(data.userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      let newBalance: number;
+      switch (data.operation) {
+        case 'add':
+          newBalance = user.coins + data.amount;
+          break;
+        case 'deduct':
+          newBalance = Math.max(0, user.coins - data.amount);
+          break;
+        case 'set':
+          newBalance = data.amount;
+          break;
+      }
+      
+      // Update user balance
+      await storage.updateUserCoins(data.userId, newBalance);
+      
+      // Log transaction (simplified logging)
+      console.log(`Admin RC adjustment: User ${data.userId}, ${data.operation} ${data.amount} RC, Reason: ${data.reason}`);
+      
+      res.json({ 
+        success: true, 
+        previousBalance: user.coins,
+        newBalance,
+        message: `Successfully ${data.operation}ed ${data.amount} RC` 
+      });
+      
+    } catch (error) {
+      console.error("Adjust coins error:", error);
+      res.status(500).json({ error: "Failed to adjust coins" });
+    }
+  });
+
+  // Manual redemption creation
+  app.post("/api/admin/redemptions/create", async (req, res) => {
+    try {
+      const data = z.object({
+        userId: z.string(),
+        type: z.enum(['mobile', 'gift_card', 'game_codes']),
+        amount: z.number(),
+        details: z.string(),
+        adminNotes: z.string().optional(),
+        adminId: z.string().optional()
+      }).parse(req.body);
+      
+      const user = await storage.getUser(data.userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+      
+      const coinsCost = Math.ceil(data.amount * 100);
+      
+      if (user.coins < coinsCost) {
+        return res.status(400).json({ 
+          error: `Insufficient balance. User has ${user.coins} RC, needs ${coinsCost} RC` 
+        });
+      }
+      
+      // Create redemption
+      const redemption = await storage.createRedemption({
+        userId: data.userId,
+        type: data.type,
+        amount: data.amount.toString(),
+        coinsCost,
+        details: data.details,
+        status: 'pending'
+      });
+      
+      // Deduct coins
+      await storage.updateUserCoins(data.userId, user.coins - coinsCost);
+      
+      // Add admin audit entry
+      if (data.adminNotes) {
+        await db.insert(redemptionAudit).values({
+          redemptionId: redemption.id,
+          previousStatus: 'none',
+          newStatus: 'pending',
+          adminNotes: `Admin created redemption: ${data.adminNotes}`,
+          updatedBy: data.adminId || 'admin'
+        });
+      }
+      
+      res.json({ 
+        redemption,
+        message: "Redemption created successfully" 
+      });
+      
+    } catch (error) {
+      console.error("Create redemption error:", error);
+      res.status(500).json({ error: "Failed to create redemption" });
+    }
+  });
+
+  // Bulk operations on users
+  app.post("/api/admin/users/bulk-action", async (req, res) => {
+    try {
+      const data = z.object({
+        userIds: z.array(z.string()),
+        action: z.enum(['ban', 'unban', 'reset_balance', 'add_coins']),
+        value: z.number().optional(),
+        reason: z.string(),
+        adminId: z.string().optional()
+      }).parse(req.body);
+      
+      const results = [];
+      
+      for (const userId of data.userIds) {
+        try {
+          const user = await storage.getUser(userId);
+          if (!user) {
+            results.push({ userId, status: 'error', message: 'User not found' });
+            continue;
+          }
+          
+          switch (data.action) {
+            case 'ban':
+              await storage.updateUser(userId, { isBanned: true });
+              results.push({ userId, status: 'success', message: 'User banned' });
+              break;
+            case 'unban':
+              await storage.updateUser(userId, { isBanned: false });
+              results.push({ userId, status: 'success', message: 'User unbanned' });
+              break;
+            case 'reset_balance':
+              await storage.updateUserCoins(userId, 0);
+              results.push({ userId, status: 'success', message: 'Balance reset to 0' });
+              break;
+            case 'add_coins':
+              if (data.value) {
+                await storage.updateUserCoins(userId, user.coins + data.value);
+                results.push({ userId, status: 'success', message: `Added ${data.value} RC` });
+              }
+              break;
+          }
+        } catch (error) {
+          results.push({ userId, status: 'error', message: error instanceof Error ? error.message : 'Unknown error' });
+        }
+      }
+      
+      res.json({ results, message: `Bulk action completed on ${data.userIds.length} users` });
+      
+    } catch (error) {
+      console.error("Bulk action error:", error);
+      res.status(500).json({ error: "Failed to perform bulk action" });
+    }
+  });
+
+  // Get user transaction history
+  app.get("/api/admin/users/:userId/transactions", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const limit = parseInt(req.query.limit as string) || 50;
+      
+      // For now, return user's redemption history as transaction proxy
+      const transactions = await db
+        .select()
+        .from(redemptions)
+        .where(eq(redemptions.userId, userId))
+        .orderBy(desc(redemptions.createdAt))
+        .limit(limit);
+      
+      res.json({ transactions });
+    } catch (error) {
+      console.error("Get transactions error:", error);
+      res.status(500).json({ error: "Failed to fetch transactions" });
     }
   });
 

@@ -163,6 +163,12 @@ export function AdminPanel() {
           <h2 className="text-2xl font-bold text-gray-900 dark:text-white">Admin Panel</h2>
           <p className="text-gray-600 dark:text-gray-400">Manage tasks, rewards, and verification</p>
           <div className="flex gap-2 mt-2">
+            <Link href="/super-admin">
+              <Button variant="outline" size="sm" data-testid="button-super-admin">
+                <Settings className="h-4 w-4 mr-2" />
+                Super Admin Dashboard
+              </Button>
+            </Link>
             <Link href="/ml-fraud-dashboard">
               <Button variant="outline" size="sm" data-testid="button-ml-fraud-dashboard">
                 <Brain className="h-4 w-4 mr-2" />
