@@ -311,13 +311,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let nextSpinTime = null;
       let canSpin = regularSpins.length < 1;
       
-      // If user has spun today, calculate when they can spin again (next day at midnight)
+      // If user has spun today, calculate 24 hours from the last spin time
       if (regularSpins.length > 0) {
-        const tomorrow = new Date();
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        tomorrow.setHours(0, 0, 0, 0);
-        nextSpinTime = tomorrow;
-        canSpin = false;
+        const lastSpinTime = new Date(regularSpins[0].spinDate);
+        const twentyFourHoursLater = new Date(lastSpinTime.getTime() + (24 * 60 * 60 * 1000));
+        nextSpinTime = twentyFourHoursLater;
+        canSpin = new Date() >= twentyFourHoursLater;
       }
       
       res.json({
