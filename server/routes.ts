@@ -497,10 +497,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
             return res.status(429).json({ error: "Daily task completion limit reached" });
           }
           
-          await storage.updateUserCoins(userId, user.coins + task.reward);
+          // Get FRESH balance right before update to avoid race conditions
+          const freshUser = await storage.getUser(userId);
+          await storage.updateUserCoins(userId, freshUser.coins + task.reward);
           
           // Log for audit
-          console.log(`Task reward: User ${user.firstName} earned ${task.reward} RC for completing "${task.title}" (New balance: ${user.coins + task.reward} RC)`);
+          console.log(`Task reward: User ${user.firstName} earned ${task.reward} RC for completing "${task.title}" (New balance: ${freshUser.coins + task.reward} RC)`);
         }
       }
       
