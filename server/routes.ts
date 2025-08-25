@@ -1932,6 +1932,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
+  // CACHE CLEARING FOR TESTING
+  // ==========================
+  
+  app.post("/api/clear-cache", async (req, res) => {
+    try {
+      const { userId, telegramId } = req.body;
+      
+      const keysToDelete = [
+        // User-specific cache
+        `user:${userId}`,
+        `user-balance:${userId}`,
+        `user-spins:${userId}`,
+        `user-tasks:${userId}`,
+        `user-checkins:${userId}`,
+        `user-rank:${userId}`,
+        `user:telegram:${telegramId}`,
+        
+        // Global cache
+        `leaderboard`,
+        `daily-stats`,
+        `tasks:active`,
+        `health-check`,
+        
+        // Pattern clearing for any missed entries
+        `user:*`,
+        `user-*`
+      ];
+      
+      // Clear all cache entries
+      for (const key of keysToDelete) {
+        await cacheService.del(key);
+      }
+      
+      res.json({ 
+        message: "Cache cleared successfully", 
+        clearedKeys: keysToDelete.length,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error("Cache clear error:", error);
+      res.status(500).json({ error: "Failed to clear cache" });
+    }
+  });
+
   // PRODUCTION HEALTH CHECKS AND MONITORING
   // =====================================
   
