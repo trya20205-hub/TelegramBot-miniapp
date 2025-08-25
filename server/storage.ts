@@ -119,9 +119,9 @@ export class DatabaseStorage implements IStorage {
 
   async getUserSpinsToday(userId: string): Promise<Spin[]> {
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    today.setUTCHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
 
     return await db
       .select()
@@ -152,6 +152,16 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(spins.spinDate))
       .limit(1);
     return lastSpin || undefined;
+  }
+
+  async getLastRegularSpin(userId: string): Promise<Spin | undefined> {
+    const [lastRegularSpin] = await db
+      .select()
+      .from(spins)
+      .where(and(eq(spins.userId, userId), eq(spins.isBonus, false)))
+      .orderBy(desc(spins.spinDate))
+      .limit(1);
+    return lastRegularSpin || undefined;
   }
 
   async getTasks(): Promise<Task[]> {

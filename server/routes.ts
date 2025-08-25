@@ -324,25 +324,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId } = req.params;
       
-      // Get the very last spin (regardless of date) for true 24-hour cooldown
-      const lastSpin = await storage.getLastSpin(userId);
+      // Check daily spin limit (same logic as POST /spin)
       const todaySpins = await storage.getUserSpinsToday(userId);
       const regularSpinsToday = todaySpins.filter(spin => !spin.isBonus);
       
       let nextSpinTime = null;
-      let canSpin = true;
+      let canSpin = regularSpinsToday.length === 0;
       
-      // Check if there's any regular spin in the last 24 hours
-      if (lastSpin && !lastSpin.isBonus) {
-        const lastSpinTime = new Date(lastSpin.spinDate);
-        const twentyFourHoursLater = new Date(lastSpinTime.getTime() + (24 * 60 * 60 * 1000));
-        const now = new Date();
-        
-        
-        if (now < twentyFourHoursLater) {
-          nextSpinTime = twentyFourHoursLater;
-          canSpin = false;
-        }
+      // If already spun today, next spin is tomorrow at midnight UTC
+      if (regularSpinsToday.length > 0) {
+        const tomorrow = new Date();
+        tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+        tomorrow.setUTCHours(0, 0, 0, 0);
+        nextSpinTime = tomorrow;
       }
       
       res.json({
