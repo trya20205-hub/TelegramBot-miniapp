@@ -247,6 +247,12 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userTasks.id, userTaskId));
   }
 
+  async deleteUserTask(userTaskId: string): Promise<void> {
+    await db
+      .delete(userTasks)
+      .where(eq(userTasks.id, userTaskId));
+  }
+
   async createReferral(referral: InsertReferral): Promise<Referral> {
     const [newReferral] = await db
       .insert(referrals)

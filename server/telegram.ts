@@ -82,7 +82,13 @@ export async function handleStart(telegramId: string, firstName?: string, lastNa
 // Verify channel membership
 export async function verifyChannelMembership(telegramId: string, channelUsername: string): Promise<boolean> {
   try {
-    const member = await bot.getChatMember(`@${channelUsername}`, parseInt(telegramId));
+    // Extract username from URL if provided as full URL
+    let username = channelUsername;
+    if (channelUsername.startsWith('https://t.me/')) {
+      username = channelUsername.replace('https://t.me/', '');
+    }
+    
+    const member = await bot.getChatMember(`@${username}`, parseInt(telegramId));
     return member.status === 'member' || member.status === 'administrator' || member.status === 'creator';
   } catch (error) {
     console.error('Error verifying channel membership:', error);
