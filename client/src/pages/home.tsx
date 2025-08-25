@@ -113,7 +113,7 @@ export default function Home() {
               </div>
               <div>
                 <h1 className="text-lg font-bold gradient-text" data-testid="app-title">RewardCoin</h1>
-                <p className="text-xs text-blue-300" data-testid="app-subtitle">Spin, Task and Reward</p>
+                <p className="text-xs text-blue-300" data-testid="app-subtitle">Spin, Task and Rewards</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
