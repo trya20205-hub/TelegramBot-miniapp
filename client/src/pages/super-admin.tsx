@@ -63,6 +63,369 @@ interface PaginatedUsers {
   };
 }
 
+// RC Operations Component
+function RCOperationsTab({ selectedUsers, users, adjustCoinsMutation }: any) {
+  const [operation, setOperation] = useState('add');
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+
+  const handleAdjustment = (userId: string) => {
+    if (!amount || !reason) {
+      alert('Please enter amount and reason');
+      return;
+    }
+
+    adjustCoinsMutation.mutate({
+      userId,
+      amount: parseInt(amount),
+      operation,
+      reason
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+        <CardHeader>
+          <CardTitle className="text-white">Manual RC Adjustment</CardTitle>
+          <CardDescription className="text-blue-200">
+            Add, deduct, or set RC balance for individual users
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label className="text-white">Operation</Label>
+              <Select value={operation} onValueChange={setOperation}>
+                <SelectTrigger className="bg-white/10 border-white/30 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="add">Add RC</SelectItem>
+                  <SelectItem value="deduct">Deduct RC</SelectItem>
+                  <SelectItem value="set">Set RC Balance</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white">Amount</Label>
+              <Input
+                type="number"
+                placeholder="Enter amount"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="bg-white/10 border-white/30 text-white placeholder-white/50"
+              />
+            </div>
+            <div>
+              <Label className="text-white">Reason</Label>
+              <Input
+                placeholder="Reason for adjustment"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                className="bg-white/10 border-white/30 text-white placeholder-white/50"
+              />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Individual User RC Management */}
+      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+        <CardHeader>
+          <CardTitle className="text-white">User RC Management</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {selectedUsers.length > 0 ? (
+              selectedUsers.map((userId: string) => {
+                const user = users.find((u: any) => u.id === userId);
+                if (!user) return null;
+                
+                return (
+                  <div key={userId} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+                    <div className="text-white">
+                      <div className="font-medium">{user.firstName || user.username}</div>
+                      <div className="text-sm text-blue-300">Current: {user.coins.toLocaleString()} RC</div>
+                    </div>
+                    <Button
+                      onClick={() => handleAdjustment(userId)}
+                      disabled={adjustCoinsMutation.isPending}
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      {operation === 'add' && '+'}
+                      {operation === 'deduct' && '-'}
+                      {operation === 'set' && '='}
+                      {amount} RC
+                    </Button>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="text-center py-8 text-blue-300">
+                Select users from the User Management tab to perform RC operations
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Manual Redemptions Component
+function ManualRedemptionsTab({ selectedUsers, users, createRedemptionMutation }: any) {
+  const [redemptionType, setRedemptionType] = useState('gift_card');
+  const [amount, setAmount] = useState('');
+  const [details, setDetails] = useState('');
+  const [adminNotes, setAdminNotes] = useState('');
+
+  const handleCreateRedemption = (userId: string) => {
+    if (!amount || !details) {
+      alert('Please enter amount and details');
+      return;
+    }
+
+    createRedemptionMutation.mutate({
+      userId,
+      type: redemptionType,
+      amount: parseFloat(amount),
+      details,
+      adminNotes
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+        <CardHeader>
+          <CardTitle className="text-white">Create Manual Redemption</CardTitle>
+          <CardDescription className="text-blue-200">
+            Process redemptions manually without user action
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label className="text-white">Redemption Type</Label>
+              <Select value={redemptionType} onValueChange={setRedemptionType}>
+                <SelectTrigger className="bg-white/10 border-white/30 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="mobile">Mobile/DTH Recharge</SelectItem>
+                  <SelectItem value="gift_card">Gift Cards</SelectItem>
+                  <SelectItem value="game_codes">Game Codes</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label className="text-white">Amount (₹)</Label>
+              <Input
+                type="number"
+                placeholder="Enter amount"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="bg-white/10 border-white/30 text-white placeholder-white/50"
+              />
+            </div>
+          </div>
+          <div>
+            <Label className="text-white">Redemption Details</Label>
+            <Textarea
+              placeholder="Enter redemption details (mobile number, gift card type, etc.)"
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+              className="bg-white/10 border-white/30 text-white placeholder-white/50"
+            />
+          </div>
+          <div>
+            <Label className="text-white">Admin Notes (Optional)</Label>
+            <Textarea
+              placeholder="Internal notes (not visible to user)"
+              value={adminNotes}
+              onChange={(e) => setAdminNotes(e.target.value)}
+              className="bg-white/10 border-white/30 text-white placeholder-white/50"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Individual User Redemption Management */}
+      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+        <CardHeader>
+          <CardTitle className="text-white">User Redemption Processing</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-4">
+            {selectedUsers.length > 0 ? (
+              selectedUsers.map((userId: string) => {
+                const user = users.find((u: any) => u.id === userId);
+                if (!user) return null;
+                
+                const rcCost = parseFloat(amount) * 100; // Assuming 1₹ = 100 RC
+                const canAfford = user.coins >= rcCost;
+                
+                return (
+                  <div key={userId} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+                    <div className="text-white">
+                      <div className="font-medium">{user.firstName || user.username}</div>
+                      <div className="text-sm text-blue-300">Current: {user.coins.toLocaleString()} RC</div>
+                      {rcCost > 0 && (
+                        <div className={`text-sm ${canAfford ? 'text-green-400' : 'text-red-400'}`}>
+                          Cost: {rcCost.toLocaleString()} RC
+                        </div>
+                      )}
+                    </div>
+                    <Button
+                      onClick={() => handleCreateRedemption(userId)}
+                      disabled={createRedemptionMutation.isPending || !canAfford || !amount || !details}
+                      className={canAfford ? "bg-green-600 hover:bg-green-700" : "bg-red-600 cursor-not-allowed"}
+                    >
+                      {canAfford ? 'Create Redemption' : 'Insufficient RC'}
+                    </Button>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="text-center py-8 text-blue-300">
+                Select users from the User Management tab to create redemptions
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+// Bulk Operations Component
+function BulkOperationsTab({ selectedUsers, users, bulkActionMutation }: any) {
+  const [bulkAction, setBulkAction] = useState('ban');
+  const [bulkValue, setBulkValue] = useState('');
+  const [bulkReason, setBulkReason] = useState('');
+
+  const handleBulkAction = () => {
+    if (!bulkReason) {
+      alert('Please enter a reason for this action');
+      return;
+    }
+
+    if (selectedUsers.length === 0) {
+      alert('Please select users first');
+      return;
+    }
+
+    const confirmMessage = `Are you sure you want to ${bulkAction} ${selectedUsers.length} users?`;
+    if (!confirm(confirmMessage)) return;
+
+    bulkActionMutation.mutate({
+      userIds: selectedUsers,
+      action: bulkAction,
+      value: bulkValue ? parseInt(bulkValue) : undefined,
+      reason: bulkReason
+    });
+  };
+
+  return (
+    <div className="space-y-6">
+      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+        <CardHeader>
+          <CardTitle className="text-white">Bulk Operations</CardTitle>
+          <CardDescription className="text-blue-200">
+            Perform actions on multiple users simultaneously
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div>
+              <Label className="text-white">Action</Label>
+              <Select value={bulkAction} onValueChange={setBulkAction}>
+                <SelectTrigger className="bg-white/10 border-white/30 text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ban">Ban Users</SelectItem>
+                  <SelectItem value="unban">Unban Users</SelectItem>
+                  <SelectItem value="reset_balance">Reset RC Balance</SelectItem>
+                  <SelectItem value="add_coins">Add RC to All</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {bulkAction === 'add_coins' && (
+              <div>
+                <Label className="text-white">RC Amount</Label>
+                <Input
+                  type="number"
+                  placeholder="Enter RC amount"
+                  value={bulkValue}
+                  onChange={(e) => setBulkValue(e.target.value)}
+                  className="bg-white/10 border-white/30 text-white placeholder-white/50"
+                />
+              </div>
+            )}
+            <div>
+              <Label className="text-white">Reason</Label>
+              <Input
+                placeholder="Reason for this action"
+                value={bulkReason}
+                onChange={(e) => setBulkReason(e.target.value)}
+                className="bg-white/10 border-white/30 text-white placeholder-white/50"
+              />
+            </div>
+          </div>
+          
+          <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+            <div className="text-white">
+              <div className="font-medium">Selected Users: {selectedUsers.length}</div>
+              <div className="text-sm text-blue-300">
+                Action: {bulkAction.replace('_', ' ').toUpperCase()}
+                {bulkValue && ` (${bulkValue} RC)`}
+              </div>
+            </div>
+            <Button
+              onClick={handleBulkAction}
+              disabled={bulkActionMutation.isPending || selectedUsers.length === 0}
+              className="bg-orange-600 hover:bg-orange-700"
+            >
+              <AlertTriangle className="h-4 w-4 mr-2" />
+              Execute Bulk Action
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Selected Users Preview */}
+      {selectedUsers.length > 0 && (
+        <Card className="bg-white/10 backdrop-blur-sm border-white/20">
+          <CardHeader>
+            <CardTitle className="text-white">Selected Users Preview</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {selectedUsers.map((userId: string) => {
+                const user = users.find((u: any) => u.id === userId);
+                if (!user) return null;
+                
+                return (
+                  <div key={userId} className="flex items-center justify-between p-2 bg-white/5 rounded">
+                    <div className="text-white text-sm">
+                      {user.firstName || user.username} ({user.coins.toLocaleString()} RC)
+                    </div>
+                    <Badge variant={user.isBanned ? "destructive" : "secondary"}>
+                      {user.isBanned ? 'Banned' : 'Active'}
+                    </Badge>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 export default function SuperAdminPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchType, setSearchType] = useState('username');
@@ -438,370 +801,8 @@ export default function SuperAdminPage() {
         </Tabs>
       </div>
     </div>
+    </AdminGuard>
   );
 }
 
 // RC Operations Component
-function RCOperationsTab({ selectedUsers, users, adjustCoinsMutation }: any) {
-  const [operation, setOperation] = useState('add');
-  const [amount, setAmount] = useState('');
-  const [reason, setReason] = useState('');
-
-  const handleAdjustment = (userId: string) => {
-    if (!amount || !reason) {
-      alert('Please enter amount and reason');
-      return;
-    }
-
-    adjustCoinsMutation.mutate({
-      userId,
-      amount: parseInt(amount),
-      operation,
-      reason
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-        <CardHeader>
-          <CardTitle className="text-white">Manual RC Adjustment</CardTitle>
-          <CardDescription className="text-blue-200">
-            Add, deduct, or set RC balance for individual users
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <Label className="text-white">Operation</Label>
-              <Select value={operation} onValueChange={setOperation}>
-                <SelectTrigger className="bg-white/10 border-white/30 text-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="add">Add RC</SelectItem>
-                  <SelectItem value="deduct">Deduct RC</SelectItem>
-                  <SelectItem value="set">Set RC Balance</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-white">Amount</Label>
-              <Input
-                type="number"
-                placeholder="Enter amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="bg-white/10 border-white/30 text-white placeholder-white/50"
-              />
-            </div>
-            <div>
-              <Label className="text-white">Reason</Label>
-              <Input
-                placeholder="Reason for adjustment"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                className="bg-white/10 border-white/30 text-white placeholder-white/50"
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Individual User RC Management */}
-      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-        <CardHeader>
-          <CardTitle className="text-white">User RC Management</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {selectedUsers.length > 0 ? (
-              selectedUsers.map((userId: string) => {
-                const user = users.find((u: any) => u.id === userId);
-                if (!user) return null;
-                
-                return (
-                  <div key={userId} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
-                    <div className="text-white">
-                      <div className="font-medium">{user.firstName || user.username}</div>
-                      <div className="text-sm text-blue-300">Current: {user.coins.toLocaleString()} RC</div>
-                    </div>
-                    <Button
-                      onClick={() => handleAdjustment(userId)}
-                      disabled={adjustCoinsMutation.isPending}
-                      className="bg-blue-600 hover:bg-blue-700"
-                    >
-                      {operation === 'add' && '+'}
-                      {operation === 'deduct' && '-'}
-                      {operation === 'set' && '='}
-                      {amount} RC
-                    </Button>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="text-center py-8 text-blue-300">
-                Select users from the User Management tab to perform RC operations
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// Manual Redemptions Component
-function ManualRedemptionsTab({ selectedUsers, users, createRedemptionMutation }: any) {
-  const [redemptionType, setRedemptionType] = useState('gift_card');
-  const [amount, setAmount] = useState('');
-  const [details, setDetails] = useState('');
-  const [adminNotes, setAdminNotes] = useState('');
-
-  const handleCreateRedemption = (userId: string) => {
-    if (!amount || !details) {
-      alert('Please enter amount and details');
-      return;
-    }
-
-    createRedemptionMutation.mutate({
-      userId,
-      type: redemptionType,
-      amount: parseFloat(amount),
-      details,
-      adminNotes
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-        <CardHeader>
-          <CardTitle className="text-white">Create Manual Redemption</CardTitle>
-          <CardDescription className="text-blue-200">
-            Process redemptions manually without user action
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <Label className="text-white">Redemption Type</Label>
-              <Select value={redemptionType} onValueChange={setRedemptionType}>
-                <SelectTrigger className="bg-white/10 border-white/30 text-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="mobile">Mobile/DTH Recharge</SelectItem>
-                  <SelectItem value="gift_card">Gift Cards</SelectItem>
-                  <SelectItem value="game_codes">Game Codes</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label className="text-white">Amount (₹)</Label>
-              <Input
-                type="number"
-                placeholder="Enter amount"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className="bg-white/10 border-white/30 text-white placeholder-white/50"
-              />
-            </div>
-          </div>
-          <div>
-            <Label className="text-white">Redemption Details</Label>
-            <Textarea
-              placeholder="Enter redemption details (mobile number, gift card type, etc.)"
-              value={details}
-              onChange={(e) => setDetails(e.target.value)}
-              className="bg-white/10 border-white/30 text-white placeholder-white/50"
-            />
-          </div>
-          <div>
-            <Label className="text-white">Admin Notes (Optional)</Label>
-            <Input
-              placeholder="Internal notes for this redemption"
-              value={adminNotes}
-              onChange={(e) => setAdminNotes(e.target.value)}
-              className="bg-white/10 border-white/30 text-white placeholder-white/50"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* User Redemption Actions */}
-      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-        <CardHeader>
-          <CardTitle className="text-white">Process Redemptions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {selectedUsers.length > 0 ? (
-              selectedUsers.map((userId: string) => {
-                const user = users.find((u: any) => u.id === userId);
-                if (!user) return null;
-                
-                const rcCost = amount ? Math.ceil(parseFloat(amount) * 100) : 0;
-                const canAfford = user.coins >= rcCost;
-                
-                return (
-                  <div key={userId} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
-                    <div className="text-white">
-                      <div className="font-medium">{user.firstName || user.username}</div>
-                      <div className="text-sm text-blue-300">
-                        Balance: {user.coins.toLocaleString()} RC
-                      </div>
-                      {rcCost > 0 && (
-                        <div className={`text-sm ${canAfford ? 'text-green-400' : 'text-red-400'}`}>
-                          Cost: {rcCost.toLocaleString()} RC
-                        </div>
-                      )}
-                    </div>
-                    <Button
-                      onClick={() => handleCreateRedemption(userId)}
-                      disabled={createRedemptionMutation.isPending || !canAfford || !amount || !details}
-                      className={canAfford ? "bg-green-600 hover:bg-green-700" : "bg-red-600 cursor-not-allowed"}
-                    >
-                      {canAfford ? 'Create Redemption' : 'Insufficient RC'}
-                    </Button>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="text-center py-8 text-blue-300">
-                Select users from the User Management tab to create redemptions
-              </div>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-// Bulk Operations Component
-function BulkOperationsTab({ selectedUsers, users, bulkActionMutation }: any) {
-  const [bulkAction, setBulkAction] = useState('ban');
-  const [bulkValue, setBulkValue] = useState('');
-  const [bulkReason, setBulkReason] = useState('');
-
-  const handleBulkAction = () => {
-    if (!bulkReason) {
-      alert('Please enter a reason for this action');
-      return;
-    }
-
-    if (selectedUsers.length === 0) {
-      alert('Please select users first');
-      return;
-    }
-
-    const confirmMessage = `Are you sure you want to ${bulkAction} ${selectedUsers.length} users?`;
-    if (!confirm(confirmMessage)) return;
-
-    bulkActionMutation.mutate({
-      userIds: selectedUsers,
-      action: bulkAction,
-      value: bulkValue ? parseInt(bulkValue) : undefined,
-      reason: bulkReason
-    });
-  };
-
-  return (
-    <div className="space-y-6">
-      <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-        <CardHeader>
-          <CardTitle className="text-white">Bulk Operations</CardTitle>
-          <CardDescription className="text-blue-200">
-            Perform actions on multiple users simultaneously
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <Label className="text-white">Action</Label>
-              <Select value={bulkAction} onValueChange={setBulkAction}>
-                <SelectTrigger className="bg-white/10 border-white/30 text-white">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ban">Ban Users</SelectItem>
-                  <SelectItem value="unban">Unban Users</SelectItem>
-                  <SelectItem value="reset_balance">Reset RC Balance</SelectItem>
-                  <SelectItem value="add_coins">Add RC to All</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {bulkAction === 'add_coins' && (
-              <div>
-                <Label className="text-white">RC Amount</Label>
-                <Input
-                  type="number"
-                  placeholder="Enter RC amount"
-                  value={bulkValue}
-                  onChange={(e) => setBulkValue(e.target.value)}
-                  className="bg-white/10 border-white/30 text-white placeholder-white/50"
-                />
-              </div>
-            )}
-            <div>
-              <Label className="text-white">Reason</Label>
-              <Input
-                placeholder="Reason for this action"
-                value={bulkReason}
-                onChange={(e) => setBulkReason(e.target.value)}
-                className="bg-white/10 border-white/30 text-white placeholder-white/50"
-              />
-            </div>
-          </div>
-          
-          <div className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
-            <div className="text-white">
-              <div className="font-medium">Selected Users: {selectedUsers.length}</div>
-              <div className="text-sm text-blue-300">
-                Action: {bulkAction.replace('_', ' ').toUpperCase()}
-                {bulkValue && ` (${bulkValue} RC)`}
-              </div>
-            </div>
-            <Button
-              onClick={handleBulkAction}
-              disabled={bulkActionMutation.isPending || selectedUsers.length === 0}
-              className="bg-orange-600 hover:bg-orange-700"
-            >
-              <AlertTriangle className="h-4 w-4 mr-2" />
-              Execute Bulk Action
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Selected Users Preview */}
-      {selectedUsers.length > 0 && (
-        <Card className="bg-white/10 backdrop-blur-sm border-white/20">
-          <CardHeader>
-            <CardTitle className="text-white">Selected Users Preview</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2 max-h-60 overflow-y-auto">
-              {selectedUsers.map((userId: string) => {
-                const user = users.find((u: any) => u.id === userId);
-                if (!user) return null;
-                
-                return (
-                  <div key={userId} className="flex items-center justify-between p-2 bg-white/5 rounded">
-                    <div className="text-white text-sm">
-                      {user.firstName || user.username} ({user.coins.toLocaleString()} RC)
-                    </div>
-                    <Badge variant={user.isBanned ? "destructive" : "secondary"}>
-                      {user.isBanned ? 'Banned' : 'Active'}
-                    </Badge>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
-}
