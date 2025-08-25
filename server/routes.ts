@@ -443,11 +443,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Task not found" });
       }
       
-      // Check if already completed
+      // Check if already completed AND verified
       const userTasks = await storage.getUserCompletedTasks(userId);
       const alreadyCompleted = userTasks.find(ut => ut.taskId === taskId);
       
-      if (alreadyCompleted) {
+      if (alreadyCompleted && alreadyCompleted.verified) {
         return res.status(400).json({ error: "Task already completed" });
       }
       
