@@ -4,7 +4,7 @@
 A comprehensive Telegram-based rewards platform with spin wheel mechanics, daily check-in streaks, task verification, and referral system offering unlimited earning potential through engaging gamification.
 
 ## Core Features
-- **Daily Check-In**: 7-day streak system (50-1000 RC + bonus spin on day 7)
+- **Daily Check-In**: 7-day streak system (50-400 RC + bonus spin on day 7)
 - **Spin Wheel**: 1 daily spin only, probability-based rewards (0-1000 RC)
 - **Task System**: Telegram channel verification with bot-based auto-verification
 - **Referral System**: 500 RC + bonus spin per referral (instant verification), monthly leaderboards
