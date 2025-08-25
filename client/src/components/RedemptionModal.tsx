@@ -47,7 +47,7 @@ const redemptionTiers: RedemptionTier[] = [
     id: 'crypto',
     title: 'Cryptocurrency',
     icon: '₿',
-    description: 'BTC, ETH, USDT',
+    description: 'USDT, TON only',
     minAmount: 1200,
     minCoins: 120000, // ₹1200 = 120000 RC
     type: 'crypto'
@@ -160,7 +160,7 @@ export default function RedemptionModal({ userId, userCoins, onClose }: Redempti
     });
   };
 
-  const redemptions = redemptionsData?.redemptions || [];
+  const redemptions = (redemptionsData as any)?.redemptions || [];
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={onClose}>
@@ -352,10 +352,8 @@ export default function RedemptionModal({ userId, userCoins, onClose }: Redempti
                         <SelectValue placeholder="Select cryptocurrency" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="BTC">Bitcoin (BTC)</SelectItem>
-                        <SelectItem value="ETH">Ethereum (ETH)</SelectItem>
                         <SelectItem value="USDT">Tether (USDT)</SelectItem>
-                        <SelectItem value="BNB">Binance Coin (BNB)</SelectItem>
+                        <SelectItem value="TON">Toncoin (TON)</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
