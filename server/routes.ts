@@ -281,6 +281,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Daily spin limit reached. Come back tomorrow!" });
       }
       
+      // Check for rapid spinning attempts BEFORE creating spin record (fraud protection)
+      const recentSpins = await storage.getUserSpinsToday(userId);
+      const lastSpinTime = recentSpins[recentSpins.length - 1]?.spinDate;
+      
+      if (lastSpinTime && new Date().getTime() - new Date(lastSpinTime).getTime() < 5000) {
+        return res.status(429).json({ error: "Please wait before spinning again" });
+      }
+      
       // Calculate reward
       const spinResult = calculateSpinReward();
       
@@ -292,16 +300,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         isBonus: false
       });
       
-      // Update user coins if reward is coins + Enhanced fraud protection
+      // Update user coins if reward is coins
       if (spinResult.type === 'coins') {
-        // Check for rapid spinning attempts (fraud protection)
-        const recentSpins = await storage.getUserSpinsToday(userId);
-        const lastSpinTime = recentSpins[recentSpins.length - 1]?.spinDate;
-        
-        if (lastSpinTime && new Date().getTime() - new Date(lastSpinTime).getTime() < 5000) {
-          return res.status(429).json({ error: "Please wait before spinning again" });
-        }
-        
         await storage.updateUserCoins(userId, user.coins + spinResult.reward);
         
         // Log for audit
