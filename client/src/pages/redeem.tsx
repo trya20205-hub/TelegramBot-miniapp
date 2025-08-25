@@ -9,7 +9,7 @@ import {
   CreditCard, 
   Smartphone, 
   Gift, 
-  Bitcoin,
+  Gamepad2,
   ExternalLink,
   Coins,
   AlertCircle,
@@ -117,16 +117,15 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
 
     },
     {
-      id: 'crypto',
-      title: 'Cryptocurrency',
-      description: 'USDT, TON and other stablecoins',
-      icon: <Bitcoin className="w-6 h-6" />,
-      minAmount: currency.code === 'INR' ? 1200 : Math.ceil(1200 * currency.rate),
-      minCoins: 120000,
+      id: 'game_codes',
+      title: '🎮 Game Codes/Game Gift Cards',
+      description: 'Google Play, Steam, BGMI UC, PlayStation and more.',
+      icon: <Gamepad2 className="w-6 h-6" />,
+      minAmount: currency.code === 'INR' ? 200 : Math.ceil(200 * currency.rate),
+      minCoins: 20000,
       exchangeRate: `100 RC = ${currency.symbol}${currency.rate.toFixed(2)} ${currency.code}`,
       formUrl: 'https://forms.gle/JBcuZJHmMjiNqT1E7',
       available: true, // Available globally
-      comingSoon: false,
 
     }
   ];
@@ -332,7 +331,7 @@ export default function RedeemPage({ userId }: RedeemPageProps) {
               <span>24-48 hours</span>
             </div>
             <div className="flex justify-between">
-              <span>Cryptocurrency:</span>
+              <span>Game Codes:</span>
               <span>24-48 hours</span>
             </div>
           </div>
