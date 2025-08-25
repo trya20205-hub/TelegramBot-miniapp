@@ -309,16 +309,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const lastSpin = await storage.getLastSpin(userId);
       
       let nextSpinTime = null;
+      let canSpin = regularSpins.length < 1;
+      
+      // If user has spun today, calculate when they can spin again (next day at midnight)
       if (regularSpins.length > 0) {
-        const cooldownMs = 8 * 60 * 60 * 1000; // 8 hours
-        nextSpinTime = new Date(regularSpins[0].spinDate.getTime() + cooldownMs);
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setHours(0, 0, 0, 0);
+        nextSpinTime = tomorrow;
+        canSpin = false;
       }
       
       res.json({
         spinsToday: regularSpins.length,
         maxSpins: 1,
-        nextSpinTime: regularSpins.length > 0 ? new Date(new Date().setHours(24, 0, 0, 0)) : null,
-        canSpin: regularSpins.length < 1
+        nextSpinTime: nextSpinTime?.toISOString() || null,
+        canSpin: canSpin
       });
     } catch (error) {
       console.error("Get spins error:", error);
