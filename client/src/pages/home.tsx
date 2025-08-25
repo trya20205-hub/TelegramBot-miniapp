@@ -113,13 +113,12 @@ export default function Home() {
               </div>
               <div>
                 <h1 className="text-lg font-bold gradient-text" data-testid="app-title">RewardCoin</h1>
-                <p className="text-xs text-blue-300" data-testid="app-subtitle">Spin & Earn Daily</p>
+                <p className="text-xs text-blue-300" data-testid="app-subtitle">Spin, Task and Reward</p>
               </div>
             </div>
             <div className="flex items-center space-x-4">
               <div className="text-right">
                 <p className="text-sm font-semibold" data-testid="user-coins">{userCoins.toLocaleString()} RC</p>
-                <p className="text-xs text-blue-300" data-testid="user-subtitle">Total Earned</p>
               </div>
               <div className="w-10 h-10 bg-gradient-to-r from-telegram to-telegram-light rounded-full flex items-center justify-center border-2 border-telegram neon-glow" data-testid="user-avatar">
                 <span className="text-white font-bold">
