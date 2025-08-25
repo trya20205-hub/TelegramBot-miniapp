@@ -64,64 +64,15 @@ const authSchema = z.object({
   username: z.string().optional()
 });
 
-// Enhanced validation schemas with security
 const spinSchema = z.object({
   userId: z.string()
-    .min(1, "User ID is required")
-    .max(100, "User ID too long")
-    .regex(/^[a-zA-Z0-9-_]+$/, "Invalid user ID format")
 });
 
 const taskVerificationSchema = z.object({
-  userId: z.string()
-    .min(1, "User ID is required")
-    .max(100, "User ID too long")
-    .regex(/^[a-zA-Z0-9-_]+$/, "Invalid user ID format"),
-  taskId: z.string()
-    .min(1, "Task ID is required")
-    .max(100, "Task ID too long")
-    .regex(/^[a-zA-Z0-9-_]+$/, "Invalid task ID format"),
-  channelUsername: z.string()
-    .max(50, "Channel username too long")
-    .regex(/^[a-zA-Z0-9_]+$/, "Invalid channel username format")
-    .optional()
+  userId: z.string(),
+  taskId: z.string(),
+  channelUsername: z.string().optional()
 });
-
-// Request rate limiting store
-const requestLimits = new Map<string, { count: number; resetTime: number }>();
-
-// Security validation middleware
-function validateUserRequest(userId: string): { valid: boolean; error?: string } {
-  // Check if user ID looks suspicious
-  if (!userId || userId.length < 1) {
-    return { valid: false, error: "Missing user ID" };
-  }
-  
-  if (userId.length > 100) {
-    return { valid: false, error: "User ID too long" };
-  }
-  
-  // Rate limiting per user
-  const now = Date.now();
-  const userKey = `user:${userId}`;
-  const limit = requestLimits.get(userKey);
-  
-  if (limit) {
-    if (now < limit.resetTime) {
-      if (limit.count >= 100) { // 100 requests per minute
-        return { valid: false, error: "Rate limit exceeded" };
-      }
-      limit.count++;
-    } else {
-      // Reset counter
-      requestLimits.set(userKey, { count: 1, resetTime: now + 60000 });
-    }
-  } else {
-    requestLimits.set(userKey, { count: 1, resetTime: now + 60000 });
-  }
-  
-  return { valid: true };
-}
 
 const redemptionSchema = z.object({
   userId: z.string(),
@@ -253,36 +204,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user profile
-  // FIXED: Support both internal UUID and Telegram ID
-  app.get("/api/user/:userId", async (req, res) => {
+  app.get("/api/user/:telegramId", async (req, res) => {
     try {
-      const { userId } = req.params;
-      let userData = null;
+      const { telegramId } = req.params;
       
-      // Try UUID format first (internal ID)
-      if (userId.includes('-')) {
-        userData = await storage.getUser(userId);
-        
-        // Clear cache for UUID
-        if (userData) {
-          await Promise.all([
-            cacheService.del(`user:${userId}`),
-            cacheService.del(`user-balance:${userId}`),
-            cacheService.del(`user:telegram:${userData.telegramId}`)
-          ]);
-        }
-      } else {
-        // Try Telegram ID format
-        userData = await storage.getUserByTelegramId(userId);
-        if (userData) {
-          // Clear cache for Telegram ID
-          await Promise.all([
-            cacheService.del(`user:${userData.id}`),
-            cacheService.del(`user-balance:${userData.id}`),
-            cacheService.del(`user:telegram:${userId}`)
-          ]);
-        }
+      // Clear all possible cache entries for this user
+      const user = await db.select().from(users).where(eq(users.telegramId, telegramId));
+      if (user.length > 0) {
+        await cacheService.del(`user:${user[0].id}`);
+        await cacheService.del(`user-balance:${user[0].id}`);
+        await cacheService.del(`user:telegram:${telegramId}`);
       }
+      
+      const userData = await storage.getUserByTelegramId(telegramId);
       
       if (!userData) {
         return res.status(404).json({ error: "User not found" });
@@ -333,15 +267,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId } = spinSchema.parse(req.body);
       
-      // Enhanced security validation
-      const validation = validateUserRequest(userId);
-      if (!validation.valid) {
-        return res.status(400).json({ 
-          error: validation.error, 
-          security: true 
-        });
-      }
-      
       // Check if user exists
       const user = await storage.getUser(userId);
       if (!user) {
@@ -367,47 +292,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Calculate reward
       const spinResult = calculateSpinReward();
       
-      // ATOMIC OPERATION: Spin with coin update in single transaction
-      const { spin, newBalance } = await storage.atomicSpinOperation(userId, {
+      // Create spin record
+      const spin = await storage.createSpin({
+        userId,
         reward: spinResult.reward,
-        rewardType: spinResult.type
+        rewardType: spinResult.type,
+        isBonus: false
       });
       
-      // Log for audit
+      // Update user coins if reward is coins
       if (spinResult.type === 'coins') {
-        console.log(`ATOMIC SPIN: User ${user.firstName} earned ${spinResult.reward} RC (New balance: ${newBalance} RC)`);
+        await storage.updateUserCoins(userId, user.coins + spinResult.reward);
+        
+        // Log for audit
+        console.log(`Spin reward: User ${user.firstName} earned ${spinResult.reward} RC (New balance: ${user.coins + spinResult.reward} RC)`);
       }
       
       res.json({ 
         spin, 
         result: spinResult,
-        newBalance
+        newBalance: spinResult.type === 'coins' ? user.coins + spinResult.reward : user.coins
       });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      const errorStack = error instanceof Error ? error.stack : "No stack trace";
-      const { userId } = spinSchema.parse(req.body);
-      
-      console.error("CRITICAL SPIN ERROR:", {
-        userId: userId,
-        error: errorMessage,
-        stack: errorStack,
-        timestamp: new Date().toISOString()
-      });
-      
-      // Check if it's a transaction rollback
-      if (errorMessage.includes("transaction")) {
-        return res.status(500).json({ 
-          error: "Transaction failed - no coins were deducted", 
-          details: "System prevented data corruption"
-        });
-      }
-      
-      res.status(500).json({ 
-        error: "Spin failed", 
-        retryable: true,
-        timestamp: new Date().toISOString()
-      });
+      console.error("Spin error:", error);
+      res.status(500).json({ error: "Spin failed" });
     }
   });
 
@@ -539,15 +447,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { userId, taskId, channelUsername } = taskVerificationSchema.parse(req.body);
       
-      // Enhanced security validation
-      const validation = validateUserRequest(userId);
-      if (!validation.valid) {
-        return res.status(400).json({ 
-          error: validation.error, 
-          security: true 
-        });
-      }
-      
       // Get task details
       const tasks = await storage.getTasks();
       const task = tasks.find(t => t.id === taskId);
@@ -576,82 +475,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
         verified = true;
       }
       
+      // Complete task - guaranteed to be first completion due to check above
+      const userTask = await storage.completeTask({
+        userId,
+        taskId,
+        verified
+      });
+      
       if (verified) {
-        // Anti-fraud: Check for task completion spam
-        const completedTasksToday = userTasks.filter(ut => 
-          new Date(ut.completedAt).toDateString() === new Date().toDateString()
-        );
+        await storage.verifyTask(userTask.id);
         
-        if (completedTasksToday.length >= 10) {
-          return res.status(429).json({ error: "Daily task completion limit reached" });
+        // Award coins with fraud protection
+        const user = await storage.getUser(userId);
+        if (user) {
+          // Anti-fraud: Check for task completion spam
+          const completedTasksToday = userTasks.filter(ut => 
+            new Date(ut.completedAt).toDateString() === new Date().toDateString()
+          );
+          
+          if (completedTasksToday.length >= 10) {
+            return res.status(429).json({ error: "Daily task completion limit reached" });
+          }
+          
+          await storage.updateUserCoins(userId, user.coins + task.reward);
+          
+          // Log for audit
+          console.log(`Task reward: User ${user.firstName} earned ${task.reward} RC for completing "${task.title}" (New balance: ${user.coins + task.reward} RC)`);
         }
-
-        // ATOMIC OPERATION: Task completion with coin update
-        const { userTask, newBalance } = await storage.atomicTaskCompletion(userId, taskId, task.reward);
-        
-        // Log for audit
-        console.log(`ATOMIC TASK: User earned ${task.reward} RC for completing "${task.title}" (New balance: ${newBalance} RC)`);
-        
-        res.json({ 
-          userTask, 
-          verified: true, 
-          reward: task.reward,
-          newBalance
-        });
-      } else {
-        // Complete task without reward
-        const userTask = await storage.completeTask({
-          userId,
-          taskId,
-          verified: false
-        });
-        
-        res.json({ 
-          userTask, 
-          verified: false, 
-          reward: 0 
-        });
       }
+      
+      res.json({ 
+        userTask, 
+        verified, 
+        reward: verified ? task.reward : 0 
+      });
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      const errorStack = error instanceof Error ? error.stack : "No stack trace";
-      let userId = "unknown", taskId = "unknown";
-      
-      try {
-        const parsed = taskVerificationSchema.parse(req.body);
-        userId = parsed.userId;
-        taskId = parsed.taskId;
-      } catch {} // Ignore parsing errors in error handler
-      
-      console.error("CRITICAL TASK ERROR:", {
-        userId: userId,
-        taskId: taskId,
-        error: errorMessage,
-        stack: errorStack,
-        timestamp: new Date().toISOString()
-      });
-      
-      // Check if task was already completed
-      if (errorMessage.includes("already completed")) {
-        return res.status(400).json({ 
-          error: "Task already completed",
-          recoverable: false
-        });
-      }
-      
-      // Check if it's a transaction rollback
-      if (errorMessage.includes("transaction")) {
-        return res.status(500).json({ 
-          error: "Task completion failed - no progress lost", 
-          details: "System prevented data corruption"
-        });
-      }
-      
-      res.status(500).json({ 
-        error: "Task verification failed", 
-        retryable: true,
-        timestamp: new Date().toISOString()
-      });
+      console.error("Task verification error:", error);
+      res.status(500).json({ error: "Task verification failed" });
     }
   });
 
@@ -1375,7 +1235,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // REMOVED DUPLICATE ROUTE - Using the main auth route with fraud protection above
+  // Initialize/authenticate user via Telegram data
+  app.post("/api/auth/telegram", async (req, res) => {
+    try {
+      const data = authSchema.parse(req.body);
+      
+      // Check if user exists
+      let user = await storage.getUserByTelegramId(data.telegramId);
+      
+      if (!user) {
+        // Create new user if doesn't exist
+        const userRecord = await handleStart(
+          data.telegramId,
+          data.firstName,
+          data.lastName,
+          data.username
+        );
+        user = userRecord;
+      }
+      
+      res.json({ user });
+    } catch (error) {
+      console.error("Telegram auth error:", error);
+      res.status(500).json({ error: "Authentication failed" });
+    }
+  });
 
   // SUPER ADMIN ROUTES FOR USER MANAGEMENT
   
@@ -1931,135 +1815,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
 
 
-
-  // CACHE CLEARING FOR TESTING
-  // ==========================
-  
-  app.post("/api/clear-cache", async (req, res) => {
-    try {
-      const { userId, telegramId } = req.body;
-      
-      const keysToDelete = [
-        // User-specific cache
-        `user:${userId}`,
-        `user-balance:${userId}`,
-        `user-spins:${userId}`,
-        `user-tasks:${userId}`,
-        `user-checkins:${userId}`,
-        `user-rank:${userId}`,
-        `user:telegram:${telegramId}`,
-        
-        // Global cache
-        `leaderboard`,
-        `daily-stats`,
-        `tasks:active`,
-        `health-check`,
-        
-        // Pattern clearing for any missed entries
-        `user:*`,
-        `user-*`
-      ];
-      
-      // Clear all cache entries
-      for (const key of keysToDelete) {
-        await cacheService.del(key);
-      }
-      
-      res.json({ 
-        message: "Cache cleared successfully", 
-        clearedKeys: keysToDelete.length,
-        timestamp: new Date().toISOString()
-      });
-    } catch (error) {
-      console.error("Cache clear error:", error);
-      res.status(500).json({ error: "Failed to clear cache" });
-    }
-  });
-
-  // PRODUCTION HEALTH CHECKS AND MONITORING
-  // =====================================
-  
-  app.get("/api/health", async (req, res) => {
-    try {
-      const healthStatus: any = {
-        status: "healthy",
-        timestamp: new Date().toISOString(),
-        uptime: process.uptime(),
-        memory: process.memoryUsage(),
-        checks: {}
-      };
-
-      // Database connectivity check
-      try {
-        await storage.getUser("health-check-test");
-        healthStatus.checks.database = { status: "healthy", latency: "< 100ms" };
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Unknown error";
-        healthStatus.checks.database = { status: "error", error: errorMessage };
-        healthStatus.status = "degraded";
-      }
-
-      // Cache connectivity check
-      try {
-        await cacheService.set("health-check", "test", 60);
-        const result = await cacheService.get("health-check");
-        healthStatus.checks.cache = { status: result === "test" ? "healthy" : "degraded" };
-      } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Unknown error";
-        healthStatus.checks.cache = { status: "error", error: errorMessage };
-        healthStatus.status = "degraded";
-      }
-
-      // Critical endpoints check
-      const criticalEndpoints = [
-        { name: "spin", functional: true },
-        { name: "tasks", functional: true },
-        { name: "auth", functional: true }
-      ];
-      healthStatus.checks.endpoints = criticalEndpoints;
-      healthStatus.checks.transactionSafety = { status: "enabled", atomicOperations: true };
-      healthStatus.checks.security = { rateLimit: "active", validation: "enabled" };
-
-      res.status(healthStatus.status === "healthy" ? 200 : 503).json(healthStatus);
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Unknown error";
-      res.status(503).json({
-        status: "unhealthy",
-        error: errorMessage,
-        timestamp: new Date().toISOString()
-      });
-    }
-  });
-
-  // Detailed system metrics for monitoring
-  app.get("/api/metrics", async (req, res) => {
-    try {
-      const metrics = {
-        production_safety: {
-          transactionSafety: "ENABLED",
-          atomicOperations: "ACTIVE", 
-          errorHandling: "COMPREHENSIVE",
-          inputValidation: "ENHANCED",
-          cacheInvalidation: "IMPROVED",
-          fraudProtection: "ACTIVE"
-        },
-        system: {
-          uptime: process.uptime(),
-          memory: process.memoryUsage(),
-          timestamp: new Date().toISOString()
-        },
-        security: {
-          rateLimit: "100_requests_per_minute",
-          validation: "regex_and_length_checks",
-          transactionRollback: "automatic_on_error"
-        }
-      };
-
-      res.json(metrics);
-    } catch (error) {
-      res.status(500).json({ error: "Failed to fetch metrics" });
-    }
-  });
 
   return httpServer;
 }
