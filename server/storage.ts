@@ -362,11 +362,11 @@ export class DatabaseStorage implements IStorage {
         banReason: users.banReason,
         createdAt: users.createdAt,
         updatedAt: users.updatedAt,
-        rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${users.coins} DESC)`
+        rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${users.totalReferrals} DESC)`
       })
       .from(users)
       .where(eq(users.isActive, true))
-      .orderBy(desc(users.coins))
+      .orderBy(desc(users.totalReferrals))
       .limit(limit);
 
     return leaderboard;
@@ -375,7 +375,7 @@ export class DatabaseStorage implements IStorage {
   async getUserRank(userId: string): Promise<number> {
     const result = await db
       .select({
-        rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${users.coins} DESC)`
+        rank: sql<number>`ROW_NUMBER() OVER (ORDER BY ${users.totalReferrals} DESC)`
       })
       .from(users)
       .where(and(eq(users.id, userId), eq(users.isActive, true)));
