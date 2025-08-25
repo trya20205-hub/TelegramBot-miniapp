@@ -131,7 +131,7 @@ export default function SpinWheel({ userId, onCoinsUpdate }: SpinWheelProps) {
       <Card className="glass-card border-white/10">
         <CardContent className="p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="font-semibold text-white" data-testid="spin-status-title">Daily Spins</h3>
+            <h3 className="font-semibold text-black" data-testid="spin-status-title">Daily Spins</h3>
             <div className="flex space-x-2">
               {Array.from({ length: spinStatus?.maxSpins || 1 }).map((_, index) => (
                 <div
