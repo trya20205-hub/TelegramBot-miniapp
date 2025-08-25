@@ -121,7 +121,7 @@ export default function Leaderboard({ userId }: LeaderboardProps) {
                 </div>
                 
                 <div className="text-right">
-                  <div className="font-bold text-white">{user.totalReferrals || 0} Referrals</div>
+                  <div className="font-bold text-black">{user.totalReferrals || 0} Referrals</div>
                   {index < 3 && (
                     <Badge variant="secondary" className="text-xs mt-1">
                       Prize Winner
